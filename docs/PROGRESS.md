@@ -358,3 +358,9 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Done (D-093): the guide PDFs are tracked in `docs/user/`; `.github/workflows/guide-publish.yml` uploads them to `dl.zurupos.com/panduan/` when they change on main (`Cache-Control: max-age=300`, no purge needed); `apps/landing/scripts/guide-meta.mjs` writes the page counts and sizes on `/panduan/`, and CI's new `landing` job checks them.
 - Run: `node --test apps/landing/test/*.test.mjs`; `node apps/landing/scripts/guide-meta.mjs --check`.
 - Before the first run: allow the `main` branch on the `production` environment (Settings → Environments → production → Deployment branches and tags → add `main`), since the workflow uses its R2 secrets.
+
+### Landing legal pages and 404 — 2026-12-02 (local; not deployed)
+- Done (D-094): `/kebijakan-privasi/` (privacy policy, UU PDP) and `/syarat-ketentuan/` (terms of service) in Bahasa, linked from the footer of every landing page and listed in the sitemap; `404.html` served by Caddy for unknown paths (`handle_errors 404`), with the landing security headers moved into a `(landing_headers)` snippet so the 404 carries the same CSP; new pages served `no-cache`. `apps/landing/test/pages.test.mjs` keeps pages, sitemap and Caddyfile in step.
+- Run: `node --test apps/landing/test/*.test.mjs`; preview with `cd apps/landing && python3 -m http.server 8765`.
+- Tests: landing 30.
+- Known issues / open: the Caddyfile change wasn't run through Caddy here (no Docker in the agent's shell); check it on the local rehearsal (`ZURU_REHEARSAL=1 ... deploy/prod.sh up -d --build --wait`, then an unknown path on :9443 should return the 404 page with status 404). The pages need the legal entity name, address and a contact email, the owner's confirmation of the billing terms, and a lawyer's review (D-094). The dashboard and cashier app don't link them yet.
