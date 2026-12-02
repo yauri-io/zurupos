@@ -720,10 +720,11 @@ a:focus-visible,
   gap: 12px 20px;
 }
 
+/* The copyright line goes last, on its own line, so the links stay on one row (D-094). */
 .footer-row p {
   margin: 0;
-  flex: 1;
-  min-width: 200px;
+  flex: 1 0 100%;
+  order: 1;
 }
 
 /* ---------- Sticky button on phones ---------- */

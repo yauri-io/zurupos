@@ -29,11 +29,8 @@
 	}
 }
 
-# Public landing page (apps/landing), static files. Nothing loads from other
-# origins except Cloudflare Web Analytics, which Cloudflare injects.
-{$SITE_DOMAIN} {
-	import common
-
+# Landing page security headers, shared by its pages and its 404 response (D-094).
+(landing_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
@@ -43,13 +40,29 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
 		-Server
 	}
+}
+
+# Public landing page (apps/landing), static files. Nothing loads from other
+# origins except Cloudflare Web Analytics, which Cloudflare injects.
+{$SITE_DOMAIN} {
+	import common
+
+	import landing_headers
 	@assets path /img/* /fonts/*
 	header @assets Cache-Control "public, max-age=604800"
-	@pages path / /index.html /styles.css /main.js /hitung-hpp/ /hitung-hpp/index.html /hpp.css /hpp.js /hpp-math.js /panduan/ /panduan/index.html /panduan.css /sitemap.xml /robots.txt
+	@pages path / /index.html /styles.css /main.js /hitung-hpp/ /hitung-hpp/index.html /hpp.css /hpp.js /hpp-math.js /panduan/ /panduan/index.html /panduan.css /kebijakan-privasi/ /kebijakan-privasi/index.html /syarat-ketentuan/ /syarat-ketentuan/index.html /legal.css /404.html /sitemap.xml /robots.txt
 	header @pages Cache-Control "no-cache"
 
 	root * /srv/landing
 	file_server
+
+	# Unknown paths get the landing 404 page instead of an empty body (D-094).
+	handle_errors 404 {
+		import landing_headers
+		header Cache-Control "no-cache"
+		rewrite * /404.html
+		file_server
+	}
 }
 
 www.{$SITE_DOMAIN} {

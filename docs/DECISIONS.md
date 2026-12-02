@@ -619,3 +619,21 @@ Record every product or technical decision that isn't spelled out in `SPEC.md`, 
 - It uses the R2 secrets of the `production` environment (the cashier release's, D-055), so that environment allows the `main` branch as well as `cashier-v*` tags.
 - `node apps/landing/scripts/guide-meta.mjs` rewrites the page counts and sizes on the download page from the PDFs; CI's `landing` job fails if they don't match.
 **Consequences:** Each regeneration adds a few MB to the git history; acceptable at a few updates a month. The PDFs still come from the Claude Doc *Panduan Pengguna ZuruPOS* (exported by the agent), so the steps are: update the doc → export → copy into `docs/user/` → run `guide-meta.mjs` → commit and push. The download page itself still goes live with a `git pull` on the server (DEPLOY.md §6), so for a few minutes the page can describe the new PDFs while the old ones are served, or the other way round.
+
+## D-094: Privacy policy, terms of service and a 404 page on the landing site (2026-12-02)
+**Context:** On 2026-11-30 the owner asked for a privacy policy page, a terms of service page and any other missing pages on the landing site. It had neither, and Caddy answered unknown paths with an empty 404.
+**Decision:**
+- `zurupos.com/kebijakan-privasi/` and `zurupos.com/syarat-ketentuan/`, static pages in Bahasa (agreements with Indonesian parties are in Bahasa, UU 24/2009), written against UU PDP (UU 27/2022). They describe only what the product does today: the data kept, the providers that process it (DigitalOcean, Cloudflare with R2, Turnstile and Web Analytics, Resend, Sentry, WhatsApp), retention, no cookies on the landing site or the online menu (D-083), and the HPP calculator's `localStorage` (D-060).
+- Roles under UU PDP: ZuruPOS is the controller for owner and manager accounts and billing. For what a shop records (staff, customer names, order notes) the shop is the controller and ZuruPOS the processor.
+- Commitments the pages make, which operations now has to keep: a shop's data is deleted from the live database within 30 days after its subscription ends (backups expire on their own: 14 days on the server, 90 days in R2, D-049, D-052); a copy of a shop's data on request; requests answered within 3 × 24 hours; breach notice within 3 × 24 hours; 14 days' email notice before a material change to either page; 30 days before a price change.
+- Billing terms, not set anywhere before and chosen here as the simplest workable option (the owner should confirm them): monthly in advance; access paused 14 days after the due date with data kept; the subscription ends 60 days after the due date; no prorated refund when a shop quits mid-period; the unused period refunded if we end the service. Liability is capped at 3 months of fees and excludes intent and gross negligence.
+- `404.html`, served by Caddy for unknown landing paths (`handle_errors 404`), with links back and `noindex`. The landing security headers moved into a `(landing_headers)` snippet imported by the site and by the error handler, so the 404 response carries the same CSP.
+- Every landing page's footer links both pages; the copyright line moved under the links so six links fit on one row on desktop. Both are in `sitemap.xml` and served `no-cache`. `apps/landing/test/pages.test.mjs` checks that every page is in the sitemap with a matching canonical URL, is served `no-cache` with its CSS and JS, and links both legal pages.
+
+**Open before relying on these pages:**
+- The pages name the operator only as "ZuruPOS". Add the legal entity (PT, CV or the owner's own name), its address and a contact email when they exist. WhatsApp is the only contact today.
+- Not reviewed by a lawyer.
+- "Sudah termasuk PPN" depends on PKP status (D-058).
+- The dashboard and the cashier app don't link the pages yet. When public signup opens (D-050), the form should link both and record acceptance.
+
+**Consequences:** Collecting new data, adding a provider or changing retention means updating the privacy page in the same commit. A price or billing change updates the terms together with the homepage (D-058).

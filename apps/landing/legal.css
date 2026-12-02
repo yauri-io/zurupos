@@ -1,0 +1,113 @@
+/* Privacy policy and terms (D-094). Long-form reading pages; builds on styles.css. */
+
+.doc-hero {
+  padding: 24px 0 8px;
+}
+
+.doc-hero h1 {
+  font-size: clamp(2rem, 5.5vw, 3.2rem);
+  max-width: 16em;
+}
+
+.crumbs {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.doc-date {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.doc {
+  padding-bottom: 64px;
+}
+
+/* Left-aligned with the heading, at a readable line length. */
+.doc > * {
+  max-width: 46rem;
+}
+
+.doc h2 {
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  margin-top: 2.2em;
+  scroll-margin-top: 16px;
+}
+
+.doc h3 {
+  margin-top: 1.6em;
+}
+
+.doc ul,
+.doc ol {
+  padding-left: 1.3em;
+  margin: 0 0 1em;
+}
+
+.doc li {
+  margin-bottom: 0.45em;
+}
+
+.doc-summary {
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 20px 22px 6px;
+  margin: 16px 0 8px;
+}
+
+.doc-summary h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+
+.doc-toc {
+  font-size: 0.95rem;
+  columns: 2 15rem;
+  column-gap: 32px;
+  margin-top: 24px;
+}
+
+.doc-toc li {
+  break-inside: avoid;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 0 1em;
+}
+
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.doc th,
+.doc td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--paper-deep);
+}
+
+.doc th {
+  border-bottom: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* Not-found page */
+
+.not-found {
+  padding: 48px 0 72px;
+}
+
+.not-found h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  max-width: 14em;
+}
+
+.not-found ul {
+  padding-left: 1.3em;
+}
