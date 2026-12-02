@@ -637,3 +637,14 @@ Record every product or technical decision that isn't spelled out in `SPEC.md`, 
 - The dashboard and the cashier app don't link the pages yet. When public signup opens (D-050), the form should link both and record acceptance.
 
 **Consequences:** Collecting new data, adding a provider or changing retention means updating the privacy page in the same commit. A price or billing change updates the terms together with the homepage (D-058).
+
+## D-095: Keep the name ZuruPOS; BeresPOS is the fallback (2026-12-02)
+**Context:** On 2026-12-01/02 the owner considered renaming the product before registering the company. BeresPOS was the favourite alternative ("beres" = done, sorted; understood at once, not tied to coffee shops). The owner bought `berespos.com`. PDKI shows many "Beres" marks in other classes, so the bare word is weak as a trademark. "Zuru" is distinctive, already carries the *juru* story on the landing page, and the product is built and deployed under it.
+**Decision:** Keep ZuruPOS for now. BeresPOS (`berespos.com`) is the alternative if a rename happens. Before filing a trademark: check "zuru" in PDKI (classes 9, 42 and 35) and test the name with shop owners (do they remember and find it a day later, or type "jurupos"?). Consider buying `jurupos.com` and redirecting it.
+
+**If the rename happens:** change what customers see, keep internal names.
+- Change: logo and icons (`docs/brand/`, launcher icons, favicons, landing `img/`), the landing's name story and SEO, dashboard and cashier i18n `appName`, the `'ZuruPOS'` fallback in `apps/cashier/lib/state/printing.dart`, `android:label`, email sender (`EMAIL_FROM`) and templates, user guides and their PDFs, README and doc titles.
+- Cashier app ID: `io.yauri.zurupos.zurupos_cashier` → a new ID (e.g. `com.berespos.kasir`) only while no shop depends on the installed app; Android treats it as a new app. The release keystore can stay.
+- Infrastructure: Cloudflare zone, DNS (`@ www app api menu`), origin certificate, origin rule, R2 custom domains (`media.`, `dl.`), Turnstile hostname, Resend domain verification, `.env.prod` domain variables, the APK name and download URL, monitors. Keep `zurupos.com` with 301 redirects for at least a year (printed menu QR codes point to `menu.zurupos.com`).
+- Keep: Postgres roles and database names (`zuru_*`, `zuru`), the `zuru_session` cookie, `@zurupos/*` package names, `ZURU_API_URL`, R2 bucket names, applied migrations. Renaming them risks the RLS setup and logs everyone out for no visible gain.
+**Consequences:** No code changes now. `berespos.com` is held as a backup.
