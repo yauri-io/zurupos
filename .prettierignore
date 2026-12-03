@@ -7,3 +7,7 @@ apps/cashier/
 db/migrations/
 docs/
 *.md
+
+# Video project: generated data (word timings, ElevenLabs alignment)
+marketing/video/public/
+marketing/video/voice/

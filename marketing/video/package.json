@@ -1,0 +1,17 @@
+{
+  "name": "zurupos-video",
+  "private": true,
+  "description": "ZuruPOS marketing and tutorial videos (Remotion). Not part of the pnpm workspace.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Ad out/ad-raw.mp4 --codec=h264 --crf=18",
+    "mix": "bash scripts/mix.sh out/ad-raw.mp4 out/zurupos-ad.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  }
+}

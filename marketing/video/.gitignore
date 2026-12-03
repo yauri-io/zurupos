@@ -1,0 +1,7 @@
+node_modules/
+out/
+
+# Media stays local (voice takes, music, renders)
+*.mp3
+*.mp4
+*.wav
