@@ -49,7 +49,7 @@
             "applicationSubCategory": "Point of sale",
             "operatingSystem": "Android",
             "inLanguage": "id",
-            "description": "Aplikasi kasir untuk kedai kopi, kafe, boba, dan bakery: catat penjualan, stok bahan ikut resep, dan laporan dari HP.",
+            "description": "Aplikasi kasir untuk kedai kopi, kafe, boba, dan bakery: catat penjualan, stok bahan ikut resep, laporan dari HP, dan menu online dengan kode QR.",
             "publisher": { "@id": "https://zurupos.com/#org" },
             "offers": {
               "@type": "Offer",
@@ -98,7 +98,7 @@
                 "name": "Apakah stok bahan berkurang otomatis?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Ya. Tiap menu punya resep, jadi satu Kopi Susu mengurangi kopi, susu, gula aren, dan cup sesuai takarannya. Kalau bahan menipis, pemilik dapat email. Laporan juga menunjukkan HPP dan margin per menu."
+                  "text": "Ya. Tiap menu punya resep, jadi satu Kopi Susu mengurangi kopi, susu, gula aren, dan cup sesuai takarannya. Barang masuk, bahan terbuang, dan stok opname juga dicatat. Kalau bahan menipis, pemilik dapat email. Laporan juga menunjukkan HPP dan margin per menu."
                 }
               },
               {
@@ -119,10 +119,26 @@
               },
               {
                 "@type": "Question",
+                "name": "Apakah pelanggan bisa pesan dari menu online?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Belum. Menu online untuk melihat menu, harga, foto, dan jam buka kedaimu. Pesanan dan pembayaran tetap di konter."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apakah data kedai aman?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Data tiap kedai terpisah dan hanya bisa dibuka lewat akun kedai itu. Semua data dicadangkan tiap malam ke penyimpanan terpisah."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "Bagaimana cara mulai?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Chat kami lewat WhatsApp. Kami buatkan akun kedaimu, lalu kamu isi menu dan resep dari dashboard, pasang aplikasi kasir di tablet Android, dan mulai mencatat."
+                  "text": "Chat kami lewat WhatsApp. Kami buatkan akun kedaimu, lalu kamu isi menu dan resep dari dashboard, pasang aplikasi kasir di tablet Android, dan mulai mencatat. Dashboard menunjukkan langkah-langkahnya, dan panduan pengguna bisa diunduh."
                 }
               }
             ]
@@ -225,7 +241,7 @@
               <h3>Kasir di tablet Android</h3>
               <p>
                 Ketuk menu, pilih ukuran, gula, es, dan susu. Harga, diskon, PB1, dan service dihitung
-                otomatis.
+                otomatis. Menu habis? Tandai dengan satu ketukan.
               </p>
             </li>
             <li class="card">
@@ -245,7 +261,8 @@
             <li class="card">
               <h3>Stok ikut resep</h3>
               <p>
-                Satu Kopi Susu mengurangi kopi, susu, gula aren, dan cup sesuai resepnya. Kalau bahan menipis,
+                Satu Kopi Susu mengurangi kopi, susu, gula aren, dan cup sesuai resepnya. Barang masuk, bahan
+                terbuang, dan stok opname ikut dicatat, jadi selisihnya kelihatan. Kalau bahan menipis,
                 pemilik dapat email. Sekali, tidak berulang-ulang.
               </p>
               <p><a href="/hitung-hpp/">Hitung HPP menumu, gratis</a></p>
@@ -254,7 +271,7 @@
               <h3>Laporan dari HP</h3>
               <p>
                 Penjualan per hari dan per jam, per cara bayar, menu terlaris, HPP dan margin, pesanan yang
-                dibatalkan. Buka dari mana saja.
+                dibatalkan. Buka dari HP di mana saja, atau dari tablet kasir saat di kedai.
               </p>
               <p><a href="#laporan">Jam ramai dan evaluasi menu</a></p>
             </li>
@@ -299,6 +316,40 @@
                 Jam 07.00, ringkasan kemarin masuk ke email pemilik: penjualan, perbandingan dengan minggu
                 lalu, cara bayar, dan menu terlaris. Senin pagi, ringkasan seminggu dengan jam ramai dan saran
                 menu.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Online menu (PRD F18–F19): view only; ordering stays at the counter. -->
+      <section class="section" id="menu-online" aria-labelledby="menu-online-judul">
+        <div class="wrap">
+          <h2 id="menu-online-judul">Menu online, langsung dari kasir</h2>
+          <p class="section-lead">
+            Satu halaman untuk kedaimu di menu.zurupos.com/nama-kedai. Pasang link-nya di bio Instagram dan
+            WhatsApp, tempel kode QR di meja atau kaca depan.
+          </p>
+          <ul class="plain-list report-list">
+            <li>
+              <h3>Selalu sama dengan kasir</h3>
+              <p>
+                Menu dan harga diambil dari data kasir. Ganti harga sekali, menu online ikut berubah. Menu
+                yang habis tertulis Habis. Tidak perlu edit PDF lagi.
+              </p>
+            </li>
+            <li>
+              <h3>Profil kedai</h3>
+              <p>
+                Foto menu, logo, jam buka hari ini, alamat dengan peta, tombol WhatsApp dan Instagram. Pilih
+                satu dari tiga tampilan dan warna kedaimu.
+              </p>
+            </li>
+            <li>
+              <h3>Kode QR siap cetak</h3>
+              <p>
+                Unduh kode QR atau kartu siap cetak dari dashboard. Zuru juga menghitung berapa kali menumu
+                dibuka, dari QR atau dari link.
               </p>
             </li>
           </ul>
@@ -353,6 +404,8 @@
               <li>Semua fitur di atas, tanpa add-on</li>
               <li>Staf, PIN, dan tablet kasir sebanyak yang kamu perlu</li>
               <li>Laporan dari HP dan email ringkasan tiap pagi</li>
+              <li>Menu online dengan kode QR</li>
+              <li>Data kedaimu dicadangkan tiap malam</li>
               <li>Tanpa potongan per transaksi</li>
             </ul>
           </div>
@@ -368,6 +421,10 @@
             <ul class="plain-list">
               <li><strong>Belum ada meja dan open bill.</strong> Pesanan dibayar di konter.</li>
               <li><strong>Tidak memproses pembayaran.</strong> Zuru hanya mencatat.</li>
+              <li>
+                <strong>Menu online hanya untuk dilihat.</strong> Pelanggan belum bisa pesan dari HP. Pesanan
+                tetap di konter.
+              </li>
               <li>
                 <strong>Aplikasi kasir hanya untuk Android.</strong> Laporan bisa dibuka di HP apa saja.
               </li>
@@ -425,8 +482,8 @@
             <summary>Apakah stok bahan berkurang otomatis?</summary>
             <p>
               Ya. Tiap menu punya resep, jadi satu Kopi Susu mengurangi kopi, susu, gula aren, dan cup sesuai
-              takarannya. Kalau bahan menipis, pemilik dapat email. Laporan juga menunjukkan HPP dan margin
-              per menu.
+              takarannya. Barang masuk, bahan terbuang, dan stok opname juga dicatat. Kalau bahan menipis,
+              pemilik dapat email. Laporan juga menunjukkan HPP dan margin per menu.
             </p>
           </details>
           <details>
@@ -444,10 +501,25 @@
             </p>
           </details>
           <details>
+            <summary>Apakah pelanggan bisa pesan dari menu online?</summary>
+            <p>
+              Belum. Menu online untuk melihat menu, harga, foto, dan jam buka kedaimu. Pesanan dan pembayaran
+              tetap di konter.
+            </p>
+          </details>
+          <details>
+            <summary>Apakah data kedai aman?</summary>
+            <p>
+              Data tiap kedai terpisah dan hanya bisa dibuka lewat akun kedai itu. Semua data dicadangkan tiap
+              malam ke penyimpanan terpisah.
+            </p>
+          </details>
+          <details>
             <summary>Bagaimana cara mulai?</summary>
             <p>
               Chat kami lewat WhatsApp. Kami buatkan akun kedaimu, lalu kamu isi menu dan resep dari
-              dashboard, pasang aplikasi kasir di tablet Android, dan mulai mencatat.
+              dashboard, pasang aplikasi kasir di tablet Android, dan mulai mencatat. Dashboard menunjukkan
+              langkah-langkahnya, dan <a href="/panduan/">panduan pengguna</a> bisa diunduh.
             </p>
           </details>
         </div>

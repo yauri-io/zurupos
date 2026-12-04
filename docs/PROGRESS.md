@@ -364,3 +364,9 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Run: `node --test apps/landing/test/*.test.mjs`; preview with `cd apps/landing && python3 -m http.server 8765`.
 - Tests: landing 30.
 - Known issues / open: the Caddyfile change wasn't run through Caddy here (no Docker in the agent's shell); check it on the local rehearsal (`ZURU_REHEARSAL=1 ... deploy/prod.sh up -d --build --wait`, then an unknown path on :9443 should return the 404 page with status 404). The pages need the legal entity name, address and a contact email, the owner's confirmation of the billing terms, and a lawyer's review (D-094). The dashboard and cashier app don't link them yet.
+
+### Landing page catches up with the product — 2026-12-04 (local; not deployed)
+- Done: a *Menu online, langsung dari kasir* section (PRD F18–F19); the cashier card mentions the sold-out toggle, the stock card stock-in, waste and stock count, the reports card the owner report on the cashier tablet (D-051); price list adds the online menu and nightly backups; *Terus terang saja* says the online menu is view only; FAQ adds *Apakah pelanggan bisa pesan dari menu online?* and *Apakah data kedai aman?* and points *Bagaimana cara mulai?* at the dashboard checklist and `/panduan/`. JSON-LD FAQ and description changed with it (D-059); sitemap `lastmod` for `/` updated.
+- Run: `node --test apps/landing/test/*.test.mjs`; preview with `cd apps/landing && python3 -m http.server 8765`.
+- Tests: landing 30. Checked by eye at 1280 px and 375 px, no console errors.
+- To go live: deploy the landing page (DEPLOY.md §6).
