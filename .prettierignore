@@ -8,6 +8,7 @@ db/migrations/
 docs/
 *.md
 
-# Video project: generated data (word timings, ElevenLabs alignment)
-marketing/video/public/
-marketing/video/voice/
+# Video project: a standalone npm project (Remotion) outside the pnpm
+# workspace, with its own tooling and generated data (word timings,
+# ElevenLabs alignment). Not part of the app code style check.
+marketing/video/
