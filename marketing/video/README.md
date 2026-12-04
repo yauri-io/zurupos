@@ -3,7 +3,7 @@
 Marketing ads and (later) tutorial videos for Instagram and TikTok, built with [Remotion](https://www.remotion.dev) (React → MP4).
 Not part of the pnpm workspace: it has its own `package.json` and is installed with npm.
 
-Current composition: **`Ad`**, the first ad (*"Kopi susu Rp 22.000, modalnya berapa?"*), 1080×1920, 30 fps, 31.8 s.
+Current composition: **`A1`**, ad A1 *"Modalnya berapa?"* from the video plan (v1.3), 1080×1920, 30 fps, about 34.5 s. It started as the December test ad (`Ad`) and was renamed and re-timed for the new narration.
 
 ## Quick start
 
@@ -11,38 +11,44 @@ Current composition: **`Ad`**, the first ad (*"Kopi susu Rp 22.000, modalnya ber
 cd marketing/video
 npm install
 npm run studio        # live preview in the browser, scrub the timeline
-npm run render        # → out/ad-raw.mp4 (voice only)
-npm run mix           # → out/zurupos-ad.mp4 (voice + music, -14 LUFS)
+npm run stills -- A1 out/stills 3.4 8.3 …   # review stills at the given seconds
+npm run render        # → out/a1-raw.mp4 (voice only)
+npm run mix           # → out/zuru-ad-modal-v1.mp4 (voice + music, -14 LUFS)
 ```
 
-Needs `ffmpeg` and `python3` for the scripts. Remotion downloads its own headless Chrome on the first render.
+Needs `ffmpeg` and `python3` for the scripts. Remotion downloads its own headless Chrome on the first render (or pass `--browser-executable`; `scripts/stills.mjs` reads `BROWSER`).
 
-For an Instagram copy with music only:
+For an Instagram copy with music only (the limiter keeps the true peak under −1.5 dBTP after AAC encoding):
 
 ```sh
-ffmpeg -i out/ad-raw.mp4 -i public/music.mp3 -filter_complex \
-  "[1:a]atrim=0:31.8,afade=t=out:st=30.4:d=1.4,loudnorm=I=-14:TP=-1.5:LRA=11[m]" \
-  -map 0:v -map "[m]" -c:v copy -c:a aac -b:a 192k out/zurupos-ad-musik-saja.mp4
+END=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/a1-raw.mp4)
+ffmpeg -i out/a1-raw.mp4 -i public/music.mp3 -filter_complex \
+  "[1:a]atrim=0:$END,afade=t=out:st=$(python3 -c "print($END-1.4)"):d=1.4,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.75:level=false:attack=2:release=50[m]" \
+  -map 0:v -map "[m]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart out/zuru-ad-modal-v1-musik.mp4
 ```
 
 ## Media files are not in git
 
 `*.mp3`, `*.mp4` and `*.wav` are ignored. Before rendering, make sure these exist locally:
 
-- `public/voice.mp3`: the processed narration. Recreate it from `voice/ad1-take1-raw.mp3` with `scripts/process_take.py`, or make a new take with `scripts/voice.sh` (see *New narration*).
+- `public/a1/voice.mp3`: the processed A1 narration (copy of the chosen `voice/a1-take<n>.mp3`). Recreate it from `voice/a1-take<n>-raw.mp3` with `scripts/process_take.py`.
+- `public/voice.mp3`: the processed narration of the December test ad. Recreate it from `voice/ad1-take1-raw.mp3` with `scripts/process_take.py`, or make a new take with `scripts/voice.sh` (see *New narration*).
 - `public/music.mp3`: the background music. Regenerate it with ElevenLabs Music using the prompt in the ZuruPOS project doc **ZuruPOS-AD-VOICE**.
 - `voice/ad1-take1-raw.mp3`: the approved raw take. Keep a copy outside git; a new take will sound slightly different.
 
-`public/tokens.json` and `voice/ad1-take1-raw.json` (word timings) are committed, so the captions stay in sync with the approved take.
+`public/a1/tokens.json`, `voice/a1-take*-raw.json`, `public/tokens.json` and `voice/ad1-take1-raw.json` (word timings) are committed, so the captions stay in sync with the approved take.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/Root.tsx` | The whole ad: brand colours, scenes, captions, phone/card mockups, camera moves |
+| `src/Root.tsx` | Ad A1: brand colours, scenes, captions, phone/card mockups, camera moves; word-index map at the top |
+| `public/a1/` | A1 narration (`voice.mp3`, local) and its word timings (`tokens.json`) |
+| `voice/a1-script.txt`, `voice/a1-take*` | A1 narration script, raw takes and processed takes |
+| `scripts/stills.mjs` | Render review stills (one PNG per time) with a single bundle |
 | `public/*.png` | Screens captured from the demo shop (dashboard at 2× from a 430 px wide Chrome window; cashier screens from `apps/cashier/test/manual_screenshots`) |
 | `public/screens/` | Shared screens for all videos: `dash-*` (dashboard, 860×1864, from `scripts/capture-screens.mjs`), `kasir-*` (cashier, 1920×1200, from `apps/cashier/test/manual_screenshots/capture_demo_screens.dart`), `email-*` (low-stock email from Mailpit) |
-| `public/voice.mp3`, `public/tokens.json` | Processed narration and its word timings (drive captions and scene cuts) |
+| `public/voice.mp3`, `public/tokens.json` | December test ad narration and word timings (kept for reference) |
 | `public/music.mp3` | Background music (ElevenLabs Music, instrumental) |
 | `public/Inter-*.otf` | Inter font (SIL Open Font License) |
 | `voice/ad1-script.txt` | The narration script with ElevenLabs v3 emotion cues |
@@ -54,16 +60,16 @@ ffmpeg -i out/ad-raw.mp4 -i public/music.mp3 -filter_complex \
 
 ## How the timing works
 
-Every scene cut, caption page and highlight is tied to a **word index** in `public/tokens.json` (`t0(i)` in `Root.tsx` = the start of word *i*).
+Every scene cut, caption page and highlight is tied to a **word index** in `public/a1/tokens.json` (`t0(i)` in `Root.tsx` = the start of word *i*).
 A new take of the **same script** keeps the same word indexes, so the video re-times itself automatically. If the script changes, update the `PAGES` list and the `t0(...)` references.
 
 ## New narration
 
 ```sh
 export ELEVENLABS_API_KEY=...            # or put it in ~/zurupos-keys/elevenlabs.key — never in this repo
-scripts/voice.sh voice/ad1-take2-raw     # edit voice/ad1-script.txt first if needed
-python3 scripts/process_take.py voice/ad1-take2-raw public/voice
-cp public/voice.json public/tokens.json
+scripts/voice.sh voice/a1-take3-raw voice/a1-script.txt
+python3 scripts/process_take.py voice/a1-take3-raw voice/a1-take3
+cp voice/a1-take3.mp3 public/a1/voice.mp3 && cp voice/a1-take3.json public/a1/tokens.json
 npm run render && npm run mix
 ```
 

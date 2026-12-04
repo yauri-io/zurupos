@@ -4,8 +4,9 @@
   "description": "ZuruPOS marketing and tutorial videos (Remotion). Not part of the pnpm workspace.",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Ad out/ad-raw.mp4 --codec=h264 --crf=18",
-    "mix": "bash scripts/mix.sh out/ad-raw.mp4 out/zurupos-ad.mp4"
+    "render": "remotion render src/index.ts A1 out/a1-raw.mp4 --codec=h264 --crf=18",
+    "mix": "bash scripts/mix.sh out/a1-raw.mp4 out/zuru-ad-modal-v1.mp4 public/a1/voice.mp3",
+    "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",

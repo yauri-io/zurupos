@@ -13,7 +13,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion'
-import tokensJson from '../public/tokens.json'
+// A1 "Modalnya berapa?" narration (plan v1.3): processed take and its word timings.
+import tokensJson from '../public/a1/tokens.json'
 
 // ---------- brand + layout ----------
 const C = {
@@ -35,9 +36,17 @@ type Token = { text: string; startMs: number; endMs: number }
 const tokens = tokensJson as Token[]
 const t0 = (i: number) => tokens[i].startMs / 1000
 
+// Word indexes (A1 narration, cues removed):
+//  0 Kopi … 8 coba? | 9 Nah, … 18 bayarnya. | 19 Tunai, 20 kris, 21 debit, 22 semua 23 kecatat!
+// 24 Terus … 35 shot-nya. | 36 Jadi 37 margin … 41 jelas! | 42 Penjualan, 43 stok … 46 habis?
+// 47 Cek 48 aja 49 dari 50 HP, 51 di 52 mana 53 aja. | 54 Satu 55 harga, 56 semua 57 fitur,
+// 58 laporan 59 online 60 juga 61 udah 62 termasuk. 63 Seratus 64 dua 65 puluh 66 ribu 67 sebulan!
+// 68 Kita 69 lagi 70 cari 71 lima 72 kedai 73 kopi 74 buat 75 coba 76 gratis 77 tiga 78 bulan.
+// 79 DM 80 kami, 81 ya!
 // Scene cuts land just before the first word of each beat.
-const CUTS = [0, t0(9) - 0.06, t0(24) - 0.1, t0(36) - 0.1, t0(42) - 0.1, t0(51) - 0.1, t0(55 + 5) - 0.1]
-const END = 31.8
+const CUTS = [0, t0(9) - 0.06, t0(24) - 0.1, t0(36) - 0.1, t0(42) - 0.1, t0(54) - 0.1, t0(68) - 0.1]
+// About 1.1 s after the last word, rounded up to a whole frame.
+const END = Math.ceil((tokens[tokens.length - 1].endMs / 1000 + 1.1) * FPS) / FPS
 const sceneFrom = (i: number) => s2f(CUTS[i])
 const sceneLen = (i: number) => s2f(i + 1 < CUTS.length ? CUTS[i + 1] : END) - sceneFrom(i)
 
@@ -94,6 +103,7 @@ const PAGES: Page[] = [
   { from: 44, to: 46, key: [46] },
   { from: 47, to: 48 },
   { from: 49, to: 50, key: [50] },
+  { from: 51, to: 53, key: [52, 53] },
 ]
 
 const Captions: React.FC<{ start: number }> = ({ start }) => {
@@ -472,41 +482,71 @@ const Hook: React.FC = () => {
   )
 }
 
+// Cashier (tablet, 1920×1200 captures from public/screens/) shown as a square card:
+// a 960×960 window into the screen. Each step shows its own real screen.
+const KASIR = 'screens/'
+const CARD_W = 840
+const CARD_K = CARD_W / 960
+type KasirStep = { src: string; from: number; win: [number, number] }
+
 const Cashier: React.FC = () => {
   const start = sceneFrom(1)
   const sec = useGlobalSec(start)
-  const doneAt = t0(23) - 0.05 // "tercatat"
-  const swap = useSpring(doneAt, { damping: 15, stiffness: 180, mass: 0.7 })
-  const showDone = sec >= doneAt
-  const cardW = 840
-  const k = cardW / 960
+  const doneAt = t0(23) + 0.12 // "kecatat!" → Selesai tapped, order done
+  // [chip, tap point in source px, time]
   const chips: [string, number, number, number][] = [
-    ['Tunai', 87, 66, t0(19)],
-    ['QRIS', 214, 66, t0(20)],
-    ['Debit', 342, 66, t0(21)],
+    ['Tunai', 1063, 156, t0(19)],
+    ['QRIS', 1190, 156, t0(20)],
+    ['Debit', 1302, 156, t0(21)],
   ]
+  // Right half of the payment screen (method chips + keypad), then the left half (Lunas), then Done.
+  const steps: KasirStep[] = [
+    { src: 'kasir-07-bayar.png', from: 0, win: [960, 90] },
+    { src: 'kasir-09-bayar-qris-sisa.png', from: t0(20) + 0.1, win: [960, 90] },
+    { src: 'kasir-12-bayar-debit.png', from: t0(21) + 0.1, win: [960, 90] },
+    { src: 'kasir-10-bayar-lunas.png', from: t0(22) - 0.08, win: [0, 90] },
+    { src: 'kasir-11-selesai.png', from: doneAt, win: [480, 120] },
+  ]
+  const cur = [...steps].reverse().find((s) => sec >= s.from) ?? steps[0]
+  const swap = useSpring(cur.from, { damping: 15, stiffness: 190, mass: 0.6 })
+  const bump = cur.from > 0 ? lerp(clamp01(swap), 0.96, 1) : 1
+  const toCard = (x: number, y: number, win: [number, number]): [number, number] => [
+    (x - win[0]) * CARD_K,
+    (y - win[1]) * CARD_K,
+  ]
+  const lunasWin: [number, number] = [0, 90]
   return (
     <Paper>
       <Captions start={start} />
-      <div style={{ position: 'absolute', top: 500, left: CX - cardW / 2 }}>
+      <div style={{ position: 'absolute', top: 500, left: CX - CARD_W / 2 }}>
         <Enter>
           <div
             style={{
               position: 'relative',
-              width: cardW,
-              height: cardW,
+              width: CARD_W,
+              height: CARD_W,
               borderRadius: 40,
               overflow: 'hidden',
               background: '#FFF8F2',
               boxShadow: '0 40px 80px rgba(70,45,15,0.25)',
-              transform: showDone ? `scale(${lerp(swap, 0.9, 1)})` : 'none',
+              transform: `scale(${bump})`,
             }}
           >
-            {!showDone && <Img src={staticFile('pay.png')} style={{ width: cardW }} />}
-            {!showDone &&
-              chips.map(([name, x, y, at]) => <Tap key={name} x={x * k} y={y * k} at={at} start={start} />)}
-            {showDone && (
-              <Img src={staticFile('done.png')} style={{ width: cardW, opacity: clamp01(swap * 2) }} />
+            <Img
+              src={staticFile(KASIR + cur.src)}
+              style={{
+                position: 'absolute',
+                width: 1920 * CARD_K,
+                left: -cur.win[0] * CARD_K,
+                top: -cur.win[1] * CARD_K,
+              }}
+            />
+            {chips.map(([name, x, y, at]) => {
+              const [cx, cy] = toCard(x, y, [960, 90])
+              return <Tap key={name} x={cx} y={cy} at={at} start={start} />
+            })}
+            {sec < doneAt && (
+              <Tap x={toCard(480, 545, lunasWin)[0]} y={toCard(480, 545, lunasWin)[1]} at={doneAt - 0.25} start={start} />
             )}
           </div>
         </Enter>
@@ -676,35 +716,79 @@ const Margin: React.FC = () => {
   )
 }
 
-const Home: React.FC = () => (
-  <PhoneScene
-    i={4}
-    src="home.png"
-    rings={[
-      { box: [34, 266, 1180, 566], at: t0(42), until: t0(44) - 0.1 },
-      { box: [20, 615, 1192, 745], at: t0(46) - 0.1 },
-    ]}
-    cam={[
-      { at: t0(42), zoom: 1.12, pt: [606, 420] },
-      { at: t0(46) - 0.1, zoom: 1.3, pt: [606, 690] },
-      { at: t0(49), zoom: 0.94, pt: [606, 845] },
-    ]}
-  />
-)
+const Home: React.FC = () => {
+  const start = sceneFrom(4)
+  const sec = useGlobalSec(start)
+  const badgeAt = t0(49) // "dari HP"
+  const badge = useSpring(badgeAt, { damping: 9, stiffness: 210, mass: 0.6 })
+  const blink = 0.55 + 0.45 * Math.cos(Math.max(0, sec - badgeAt) * 6)
+  return (
+    <PhoneScene
+      i={4}
+      src="home.png"
+      rings={[
+        { box: [34, 266, 1180, 566], at: t0(42), until: t0(44) - 0.1 },
+        { box: [20, 615, 1192, 745], at: t0(46) - 0.1 },
+      ]}
+      cam={[
+        { at: t0(42), zoom: 1.12, pt: [606, 420] },
+        { at: t0(46) - 0.1, zoom: 1.3, pt: [606, 690] },
+        { at: t0(49), zoom: 0.94, pt: [606, 845] },
+      ]}
+      extra={
+        <div
+          style={{
+            position: 'absolute',
+            top: 1230,
+            left: CX - 330,
+            width: 660,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 26,
+            transform: `rotate(-4deg) scale(${badge})`,
+            background: C.ink,
+            color: C.paper,
+            borderRadius: 999,
+            padding: '30px 0',
+            boxShadow: '0 24px 50px rgba(70,45,15,0.3)',
+            border: `6px solid ${C.amber}`,
+            fontSize: 72,
+            fontWeight: 900,
+            letterSpacing: -1.5,
+          }}
+        >
+          <div
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: '50%',
+              background: C.amber,
+              opacity: blink,
+              boxShadow: `0 0 0 8px rgba(200,135,58,${0.25 * blink})`,
+            }}
+          />
+          Laporan online
+        </div>
+      }
+    />
+  )
+}
 
 const Price: React.FC = () => {
   const start = sceneFrom(5)
-  const a = useSpring(t0(51))
-  const b = useSpring(t0(53))
-  const n = useSpring(t0(55) - 0.05, { damping: 12, stiffness: 170, mass: 0.7 })
-  const per = useSpring(t0(59), { damping: 10, stiffness: 220, mass: 0.5 })
-  const sub = useSpring(t0(56))
+  const a = useSpring(t0(54)) // "Satu harga"
+  const b = useSpring(t0(56)) // "semua fitur"
+  const inc = useSpring(t0(58), { damping: 10, stiffness: 210, mass: 0.55 }) // "laporan online … termasuk"
+  const n = useSpring(t0(63) - 0.05, { damping: 12, stiffness: 170, mass: 0.7 }) // "Seratus"
+  const per = useSpring(t0(67), { damping: 10, stiffness: 220, mass: 0.5 }) // "sebulan"
+  const sub = useSpring(t0(65))
   return (
     <Paper>
       <div
         style={{
           position: 'absolute',
-          top: 330,
+          top: 290,
           left: CX - 450,
           width: 900,
           textAlign: 'center',
@@ -725,7 +809,33 @@ const Price: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          top: 700,
+          top: 570,
+          left: CX - 440,
+          width: 880,
+          whiteSpace: 'nowrap',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 18,
+          transform: `scale(${inc})`,
+          background: 'rgba(200,135,58,0.18)',
+          border: `5px solid ${C.amber}`,
+          borderRadius: 999,
+          padding: '20px 0',
+          color: C.amberDark,
+          fontSize: 50,
+          fontWeight: 800,
+          fontStyle: 'italic',
+          letterSpacing: -1,
+        }}
+      >
+        <span style={{ fontStyle: 'normal', fontWeight: 900 }}>✓</span>
+        Laporan online sudah termasuk
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          top: 760,
           left: CX - 470,
           width: 940,
           textAlign: 'center',
@@ -740,7 +850,7 @@ const Price: React.FC = () => {
       >
         Rp{' '}
         <CountUp
-          at={t0(55)}
+          at={t0(63)}
           to={120000}
           dur={1.1}
           start={start}
@@ -750,7 +860,7 @@ const Price: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          top: 910,
+          top: 970,
           left: CX - 450,
           width: 900,
           textAlign: 'center',
@@ -765,7 +875,7 @@ const Price: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          top: 1080,
+          top: 1140,
           left: CX - 450,
           width: 900,
           textAlign: 'center',
@@ -789,16 +899,15 @@ const Cta: React.FC = () => {
   const start = sceneFrom(6)
   const sec = useGlobalSec(start)
   const logo = useSpring(CUTS[6] + 0.05)
-  const l1 = useSpring(t0(61) - 0.05)
-  const l2 = useSpring(t0(68), { damping: 10, stiffness: 200, mass: 0.6 })
-  const btn = useSpring(t0(71) - 0.1, { damping: 9, stiffness: 200, mass: 0.6 })
-  const pulse = sec > t0(71) ? 1 + 0.05 * Math.sin((sec - t0(71)) * 7) : 1
+  const l1 = useSpring(t0(71) - 0.05, { damping: 10, stiffness: 200, mass: 0.6 }) // "lima kedai"
+  const btn = useSpring(t0(79) - 0.1, { damping: 9, stiffness: 200, mass: 0.6 }) // "DM kami"
+  const pulse = sec > t0(79) ? 1 + 0.05 * Math.sin((sec - t0(79)) * 7) : 1
   return (
     <Paper bg={C.amber}>
       <div
         style={{
           position: 'absolute',
-          top: 230,
+          top: 260,
           left: CX - 300,
           width: 600,
           transform: `scale(${lerp(logo, 0.6, 1)})`,
@@ -810,77 +919,40 @@ const Cta: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          top: 520,
+          top: 600,
           left: CX - 450,
           width: 900,
           textAlign: 'center',
-          fontSize: 76,
-          fontWeight: 800,
           color: C.ink,
-          letterSpacing: -1.5,
-          lineHeight: 1.1,
-          opacity: clamp01(l1 * 1.5),
-          transform: `translateY(${lerp(l1, 50, 0)}px)`,
+          transform: `scale(${lerp(l1, 0.5, 1)})`,
+          opacity: clamp01(l1 * 2),
         }}
       >
-        Tahu modal tiap cup,
-        <br />
-        mulai hari ini.
+        <div style={{ fontSize: 128, fontWeight: 900, letterSpacing: -4, lineHeight: 1 }}>Gratis 3 bulan</div>
+        <div style={{ fontSize: 56, fontWeight: 700, marginTop: 22 }}>untuk 5 kedai kopi pertama</div>
       </div>
       <div
         style={{
           position: 'absolute',
-          top: 790,
-          left: CX - 450,
-          width: 900,
-          textAlign: 'center',
-          color: C.paper,
-          transform: `scale(${lerp(l2, 0.5, 1)})`,
-          opacity: clamp01(l2 * 2),
-        }}
-      >
-        <div style={{ fontSize: 128, fontWeight: 900, letterSpacing: -4, lineHeight: 1, color: C.ink }}>
-          Gratis 3 bulan
-        </div>
-        <div style={{ fontSize: 48, fontWeight: 700, marginTop: 18, color: C.ink }}>
-          untuk 3 kedai kopi pertama
-        </div>
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          top: 1150,
-          left: CX - 330,
-          width: 660,
-          height: 140,
+          top: 1000,
+          left: CX - 380,
+          width: 760,
+          height: 150,
           borderRadius: 999,
           background: C.ink,
           color: C.paper,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 56,
+          gap: 20,
+          fontSize: 60,
           fontWeight: 800,
+          letterSpacing: -1,
           transform: `scale(${btn * pulse})`,
           boxShadow: '0 20px 40px rgba(26,26,26,0.3)',
         }}
       >
-        Kirim pesan sekarang
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          top: 1400,
-          left: CX - 450,
-          width: 900,
-          textAlign: 'center',
-          fontSize: 44,
-          fontWeight: 700,
-          color: C.ink,
-          opacity: clamp01((sec - t0(71)) / 0.4),
-        }}
-      >
-        Juru catat warungmu.
+        DM kami <span style={{ color: C.amber, fontWeight: 900 }}>@zurupos</span>
       </div>
     </Paper>
   )
@@ -905,7 +977,7 @@ const DemoNote: React.FC = () => (
   </div>
 )
 
-export const Ad: React.FC = () => {
+export const A1: React.FC = () => {
   useFonts()
   const scenes = [Hook, Cashier, Recipe, Margin, Home, Price, Cta]
   return (
@@ -918,11 +990,11 @@ export const Ad: React.FC = () => {
           </SceneStart.Provider>
         </Sequence>
       ))}
-      <Audio src={staticFile('voice.mp3')} />
+      <Audio src={staticFile('a1/voice.mp3')} />
     </AbsoluteFill>
   )
 }
 
 export const Root: React.FC = () => (
-  <Composition id="Ad" component={Ad} durationInFrames={s2f(END)} fps={FPS} width={W} height={H} />
+  <Composition id="A1" component={A1} durationInFrames={s2f(END)} fps={FPS} width={W} height={H} />
 )
