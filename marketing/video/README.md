@@ -41,6 +41,7 @@ ffmpeg -i out/ad-raw.mp4 -i public/music.mp3 -filter_complex \
 |---|---|
 | `src/Root.tsx` | The whole ad: brand colours, scenes, captions, phone/card mockups, camera moves |
 | `public/*.png` | Screens captured from the demo shop (dashboard at 2× from a 430 px wide Chrome window; cashier screens from `apps/cashier/test/manual_screenshots`) |
+| `public/screens/` | Shared screens for all videos: `dash-*` (dashboard, 860×1864, from `scripts/capture-screens.mjs`), `kasir-*` (cashier, 1920×1200, from `apps/cashier/test/manual_screenshots/capture_demo_screens.dart`), `email-*` (low-stock email from Mailpit) |
 | `public/voice.mp3`, `public/tokens.json` | Processed narration and its word timings (drive captions and scene cuts) |
 | `public/music.mp3` | Background music (ElevenLabs Music, instrumental) |
 | `public/Inter-*.otf` | Inter font (SIL Open Font License) |
@@ -49,6 +50,7 @@ ffmpeg -i out/ad-raw.mp4 -i public/music.mp3 -filter_complex \
 | `scripts/voice.sh` | Generate a new take with ElevenLabs |
 | `scripts/process_take.py` | Shorten long pauses and speed up ×1.12, keeping the word timings in sync |
 | `scripts/mix.sh` | Mix voice and music under the rendered video |
+| `scripts/capture-screens.mjs` | Re-capture the dashboard screens and the low-stock email from the local demo shop (430 px at 2×, Bahasa, no cursor) |
 
 ## How the timing works
 
