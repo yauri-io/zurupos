@@ -6,6 +6,8 @@
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts A1 out/a1-raw.mp4 --codec=h264 --crf=18",
     "mix": "bash scripts/mix.sh out/a1-raw.mp4 out/zuru-ad-modal-v1.mp4 public/a1/voice.mp3",
+    "render:t1": "remotion render src/index.ts T1 out/t1-raw.mp4 --codec=h264 --crf=18",
+    "mix:t1": "bash scripts/mix.sh out/t1-raw.mp4 out/zuru-tut-menu-resep-v1.mp4 public/t1/voice.mp3 public/music-tutorial.mp3 0.28",
     "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
