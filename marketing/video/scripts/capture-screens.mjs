@@ -10,9 +10,8 @@
 // The demo orders end on the day the shop was seeded, so the browser clock is set to
 // 19:30 WIB on the last day with orders (override with DEMO_DAY=YYYY-MM-DD): the home
 // screen then shows that day as "today". Nothing is saved: forms are filled, not submitted.
-import { mkdir } from 'node:fs/promises'
+import { appendFile, mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 
 const require = createRequire(new URL('../../../apps/dashboard/package.json', import.meta.url))
 const { chromium } = require('@playwright/test')
@@ -20,6 +19,7 @@ const { chromium } = require('@playwright/test')
 const DASH = process.env.DASHBOARD_URL ?? 'http://localhost:3000'
 const API = process.env.API_URL ?? 'http://localhost:4000'
 const OUT = new URL('../public/screens/', import.meta.url).pathname
+const DEBUG = new URL('../out/', import.meta.url).pathname // git-ignored
 const OWNER = { email: 'owner@demo.zurupos.local', password: 'demo-kopi-2026' }
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025'
 const ITEM = 'Kopi Susu Gula Aren'
@@ -77,6 +77,7 @@ console.log(`Demo day ${day}, saving to ${OUT}`)
 const page = await context.newPage()
 await page.clock.setFixedTime(new Date(`${day}T19:30:00+07:00`))
 await mkdir(OUT, { recursive: true })
+await mkdir(DEBUG, { recursive: true })
 
 const emailId = async () => {
   const q = encodeURIComponent(`subject:"${EMAIL_SUBJECT}"`)
@@ -89,11 +90,12 @@ const open = async (path) => {
   await page.goto(`${DASH}${path}`)
   await page.waitForLoadState('networkidle')
 }
+let clip // set by a screen to crop its capture; reset for every screen
 const shot = async (name) => {
   await page.waitForLoadState('networkidle')
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(500)
-  await page.screenshot({ path: `${OUT}${name}.png`, animations: 'disabled', caret: 'hide' })
+  await page.screenshot({ path: `${OUT}${name}.png`, animations: 'disabled', caret: 'hide', clip })
   console.log(`  ✓ ${name}.png`)
 }
 // Scroll the page's scroll container so the element sits just under the top bar.
@@ -132,11 +134,11 @@ const screens = {
     await open('/inventory/stock-in')
     await page.getByTestId('ingredient').click()
     await page.keyboard.type('Susu Segar')
-    await page.getByRole('option', { name: /^Susu Segar/ }).click()
+    await page.getByRole('option', { name: /^Susu Segar \(/ }).click()
     await page.getByRole('switch').click()
     await page.getByLabel('Jumlah').pressSequentially('12')
-    await page.getByLabel('Total harga beli').pressSequentially('264000')
-    await page.locator('body').click({ position: { x: 5, y: 900 } }) // blur, no focus ring
+    await page.getByLabel('Total harga beli').pressSequentially('264.000')
+    await page.evaluate(() => document.activeElement?.blur()) // no focus ring
   },
   'dash-laporan-penjualan': async () => {
     await open(`/reports/sales?${week}`)
@@ -168,8 +170,8 @@ const screens = {
     const dialog = page.getByRole('dialog')
     const inputs = dialog.locator('input')
     await inputs.nth(0).pressSequentially(ITEM)
-    await inputs.nth(1).pressSequentially('22000')
-    await dialog.getByRole('heading').first().click() // blur
+    await inputs.nth(1).pressSequentially('22.000')
+    await page.evaluate(() => document.activeElement?.blur()) // no focus ring
   },
   'dash-resep': async () => {
     await open(`/menu/items/${item.id}`)
@@ -182,10 +184,27 @@ const screens = {
   // The latest low-stock email for Susu Segar, as Mailpit shows it and as the bare HTML.
   'email-stok-menipis-susu-segar-mailpit': async () => {
     await page.goto(`${MAILPIT}/view/${await emailId()}`)
-    await page.getByText(EMAIL_SUBJECT).first().waitFor()
+    await page.getByText(EMAIL_SUBJECT).filter({ visible: true }).first().waitFor()
+    await page.waitForTimeout(800) // the HTML part loads in an iframe
   },
+  // Cropped to the email itself (16 px margin), for a mail-app frame in the video.
   'email-stok-menipis-susu-segar': async () => {
     await page.goto(`${MAILPIT}/view/${await emailId()}.html`)
+    clip = await page.evaluate(() => {
+      // Measure the text itself: block elements stretch to the full width.
+      let bottom = 0
+      let right = 0
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      const range = document.createRange()
+      while (walker.nextNode()) {
+        if (!walker.currentNode.textContent.trim()) continue
+        range.selectNodeContents(walker.currentNode)
+        const b = range.getBoundingClientRect()
+        bottom = Math.max(bottom, b.bottom)
+        right = Math.max(right, b.right)
+      }
+      return { x: 0, y: 0, width: Math.min(innerWidth, Math.ceil(right + 16)), height: Math.ceil(bottom + 16) }
+    })
   },
   'dash-pratinjau': async () => {
     await open(`/menu/items/${item.id}`)
@@ -200,14 +219,15 @@ let failed = 0
 for (const [name, prepare] of Object.entries(screens)) {
   if (only.length && !only.some((w) => name.includes(w))) continue
   try {
+    clip = undefined
     await prepare()
     await shot(name)
   } catch (err) {
     failed++
     console.error(`  ✗ ${name}: ${err.message.split('\n')[0]}`)
-    const debug = `${tmpdir()}/zuru-failed-${name}.png`
-    await page.screenshot({ path: debug }).catch(() => {})
-    console.error(`    page at failure: ${debug}`)
+    await appendFile(`${DEBUG}capture-errors.log`, `${new Date().toISOString()} ${name}\n${err.stack}\n\n`)
+    await page.screenshot({ path: `${DEBUG}failed-${name}.png` }).catch(() => {})
+    console.error(`    details: marketing/video/out/capture-errors.log`)
   }
 }
 await browser.close()
