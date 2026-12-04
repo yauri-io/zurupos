@@ -52,6 +52,24 @@ describe('MenuPage', () => {
     }
   }
 
+  it('contact links are icons named by aria-label, in both languages', async () => {
+    for (const [locale, names] of [
+      ['id', ['Buka peta', 'WhatsApp', 'Instagram']],
+      ['en', ['Open map', 'WhatsApp', 'Instagram']],
+    ] as const) {
+      const html = await render(sampleMenu(), locale)
+      const links = html.match(/<a[^>]*class="zm-button[^"]*"[^>]*>[\s\S]*?<\/a>/g) ?? []
+      expect(links.length).toBe(3)
+      links.forEach((link, i) => {
+        expect(link).toContain(`aria-label="${names[i]}"`)
+        expect(link).toContain('<svg class="zm-icon"')
+        expect(link).toContain('aria-hidden="true"')
+        // No visible text beside the icon.
+        expect(link.replace(/<[^>]+>/g, '').trim()).toBe('')
+      })
+    }
+  })
+
   it('some photos: items without one get no photo slot', async () => {
     const menu = sampleMenu({ template: 'foto', photos: true })
     const latte = menu.categories[0]?.items[1]

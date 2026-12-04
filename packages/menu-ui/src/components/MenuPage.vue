@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The online menu page (SPEC §12.7, D-078, D-082), rendered by apps/menu and by
 // the dashboard's live preview. Fixed order: cover → logo, name, description →
-// today's hours and the week → address and contact buttons → Rekomendasi →
+// today's hours and the week → address and contact icon links → Rekomendasi →
 // category tabs and sections → gallery → price note → footer. Missing parts
 // are left out without gaps. Templates only change the tokens and CSS.
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -11,6 +11,7 @@ import { srcset } from '../images'
 import { instagramLink, whatsappLink } from '../links'
 import { isTemplate, pageStyle } from '../templates'
 import type { PublicItem, PublicMenu } from '../types'
+import ContactIcon from './ContactIcon.vue'
 import MenuItem from './MenuItem.vue'
 
 const props = withDefaults(
@@ -122,24 +123,30 @@ const scrollTo = (id: string) => {
             :href="shop.maps_url"
             target="_blank"
             rel="noopener noreferrer"
-            >{{ t('open_map') }}</a
-          >
+            :aria-label="t('open_map')"
+            :title="t('open_map')"
+            ><ContactIcon name="map"
+          /></a>
           <a
             v-if="shop.whatsapp"
             class="zm-button"
             :href="whatsappLink(shop.whatsapp)"
             target="_blank"
             rel="noopener noreferrer"
-            >{{ t('whatsapp') }}</a
-          >
+            :aria-label="t('whatsapp')"
+            :title="t('whatsapp')"
+            ><ContactIcon name="chat"
+          /></a>
           <a
             v-if="shop.instagram"
             class="zm-button zm-button--quiet"
             :href="instagramLink(shop.instagram)"
             target="_blank"
             rel="noopener noreferrer"
-            >{{ t('instagram') }}</a
-          >
+            :aria-label="t('instagram')"
+            :title="t('instagram')"
+            ><ContactIcon name="camera"
+          /></a>
         </p>
       </section>
 
@@ -331,17 +338,27 @@ const scrollTo = (id: string) => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 12px;
 }
+/* Icon-only contact links: 44 px round targets, named by aria-label. */
 .zm a.zm-button {
-  display: inline-block;
-  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   background: var(--zm-accent);
   color: var(--zm-on-accent);
-  font-weight: 600;
-  font-size: 0.9375rem;
   text-decoration: none;
+}
+.zm a.zm-button:focus-visible {
+  outline: 2px solid var(--zm-accent-text);
+  outline-offset: 2px;
+}
+.zm .zm-icon {
+  display: block;
+  flex: none;
 }
 .zm a.zm-button--quiet {
   background: transparent;
