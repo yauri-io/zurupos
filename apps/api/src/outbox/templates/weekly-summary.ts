@@ -1,7 +1,8 @@
 // Weekly summary email (SPEC §12.6, D-074): the week against the one before, the
 // busy-hours insight (§12.4) and up to 3 menu actions (§12.5).
-import { escapeHtml } from './escape.js'
+import { actionCard, button, hero, infoLine, notices, paragraph, section, textLink, tiles } from './blocks.js'
 import { formatIdr, formatPct, formatSpan, hourSpan, weekdayName } from './format.js'
+import { logoUrlFor, renderLayout } from './layout.js'
 import type { EmailLocale, RenderedEmail } from './types.js'
 
 export type MenuAction =
@@ -54,6 +55,21 @@ const COPY = {
     ctaHeatmap: 'Lihat Jam ramai',
     ctaMenu: 'Lihat Evaluasi menu',
     footer: 'Email ini bisa dimatikan di Pengaturan → Peringatan & perangkat.',
+    eyebrow: 'Ringkasan mingguan',
+    signature: 'Dicatat oleh Zuru',
+    net: 'Penjualan bersih',
+    vsCaption: 'dibanding minggu sebelumnya',
+    orders: 'Pesanan',
+    prevTile: 'Minggu sebelumnya',
+    prevOrders: (n: string) => `${n} pesanan`,
+    prevNone: 'tidak ada transaksi',
+    busiest: 'Paling ramai',
+    quietest: 'Paling sepi',
+    tagRaise: 'Naikkan harga',
+    tagPromote: 'Promosikan',
+    raiseBody: (inc: string, extra: string) =>
+      `Laris tapi untungnya kecil. Jika harga naik ${inc} dan jumlah terjual tetap, ±${extra} lebih banyak per 30 hari.`,
+    promoteBody: 'Untungnya besar tapi kurang laris. Tawarkan ke pembeli atau taruh di tempat yang terlihat.',
   },
   en: {
     subject: (span: string, net: string) => `[ZuruPOS] Week ${span}: ${net}`,
@@ -78,6 +94,21 @@ const COPY = {
     ctaHeatmap: 'See Busy hours',
     ctaMenu: 'See Menu review',
     footer: 'You can turn this email off in Settings → Alerts & device.',
+    eyebrow: 'Weekly summary',
+    signature: 'Recorded by Zuru',
+    net: 'Net sales',
+    vsCaption: 'on the week before',
+    orders: 'Orders',
+    prevTile: 'Week before',
+    prevOrders: (n: string) => `${n} orders`,
+    prevNone: 'no sales',
+    busiest: 'Busiest',
+    quietest: 'Quietest',
+    tagRaise: 'Raise the price',
+    tagPromote: 'Promote',
+    raiseBody: (inc: string, extra: string) =>
+      `Sells well but earns little. If the price goes up ${inc} and the number sold stays the same, about ${extra} more per 30 days.`,
+    promoteBody: "High margin but doesn't sell much. Suggest it to customers or give it a visible spot.",
   },
 }
 
@@ -132,21 +163,83 @@ export const renderWeeklySummary = (i: WeeklySummaryInput): RenderedEmail => {
       )
       .join('\n\n') +
     `\n\n${c.ctaHome}: ${i.links.home}\n\n${c.footer}\n`
-  const html =
-    `<h2 style="font-size:18px">${escapeHtml(title)}</h2>` +
-    blocks
-      .map(
-        (b) =>
-          (b.heading ? `<p style="margin:16px 0 4px"><strong>${escapeHtml(b.heading)}</strong></p>` : '') +
-          (b.heading
-            ? `<ul style="margin:0;padding-left:20px">${b.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`
-            : `<p style="margin:12px 0 0">${b.lines.map(escapeHtml).join('<br>')}</p>`) +
-          (b.link
-            ? `<p style="margin:4px 0 0"><a href="${escapeHtml(b.link[1])}">${escapeHtml(b.link[0])}</a></p>`
-            : ''),
-      )
-      .join('') +
-    `<p style="margin-top:16px"><a href="${escapeHtml(i.links.home)}">${escapeHtml(c.ctaHome)}</a></p>` +
-    `<p style="color:#666;font-size:12px">${escapeHtml(c.footer)}</p>`
+  // HTML version (layout.ts, blocks.ts).
+  const html = renderLayout({
+    locale: i.locale,
+    preheader: [
+      c.week(formatIdr(i.netSales), String(i.orders)),
+      ...(i.changePct !== null ? [c.vs(formatPct(i.changePct))] : []),
+    ].join(' · '),
+    eyebrow: c.eyebrow,
+    title: i.shopName,
+    subtitle: span,
+    logoUrl: logoUrlFor(i.links.home),
+    blocks: [
+      hero({
+        label: c.net,
+        value: formatIdr(i.netSales),
+        badge: i.changePct,
+        ...(i.changePct !== null ? { note: c.vsCaption } : {}),
+      }),
+      tiles([
+        { label: c.orders, value: String(i.orders) },
+        i.prevOrders > 0n
+          ? { label: c.prevTile, value: formatIdr(i.prevNetSales), note: c.prevOrders(String(i.prevOrders)) }
+          : { label: c.prevTile, value: '—', note: c.prevNone },
+      ]),
+      ...(i.menuViews
+        ? [infoLine(c.views(i.menuViews.qr + i.menuViews.link, i.menuViews.qr, i.menuViews.link))]
+        : []),
+      ...(i.busy
+        ? [
+            section(c.busyTitle),
+            tiles([
+              {
+                label: c.busiest,
+                value: weekdayName(i.busy.busiest.weekday, i.locale),
+                note: hourSpan(i.busy.busiest.hour, i.locale),
+              },
+              {
+                label: c.quietest,
+                value: weekdayName(i.busy.quietest.weekday, i.locale),
+                note: hourSpan(i.busy.quietest.hour, i.locale),
+              },
+            ]),
+            ...(i.busy.ratio !== null
+              ? [paragraph(c.busyRatio(where(i.busy.busiest), where(i.busy.quietest), String(i.busy.ratio)))]
+              : []),
+            textLink(c.ctaHeatmap, i.links.heatmap),
+          ]
+        : []),
+      ...(menuLines.length > 0
+        ? [
+            section(c.menuTitle),
+            ...i.actions.map((a) =>
+              a.kind === 'naikkan_harga'
+                ? actionCard({
+                    tag: c.tagRaise,
+                    strong: true,
+                    title: a.name,
+                    detail: a.category,
+                    body: c.raiseBody(formatIdr(a.increase), formatIdr(a.extra30d)),
+                  })
+                : actionCard({
+                    tag: c.tagPromote,
+                    strong: false,
+                    title: a.name,
+                    detail: a.category,
+                    body: c.promoteBody,
+                  }),
+            ),
+            ...(i.incompleteCategories.length > 0
+              ? [notices([c.incomplete(i.incompleteCategories.join(', '))])]
+              : []),
+            textLink(c.ctaMenu, i.links.menu),
+          ]
+        : []),
+      button(c.ctaHome, i.links.home),
+    ],
+    footer: [c.signature, c.footer],
+  })
   return { subject: c.subject(span, formatIdr(i.netSales)), text, html }
 }

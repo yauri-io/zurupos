@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderDailySummary, type DailySummaryInput } from '../../src/outbox/templates/daily-summary.js'
 import { formatIdr, formatPct, formatSpan } from '../../src/outbox/templates/format.js'
+import { logoUrlFor } from '../../src/outbox/templates/layout.js'
 import { renderWeeklySummary, type WeeklySummaryInput } from '../../src/outbox/templates/weekly-summary.js'
 
 describe('email formats', () => {
@@ -75,11 +76,51 @@ describe('renderDailySummary', () => {
     expect(e.text).toContain('Stok menipis: 2 bahan')
   })
 
+  it('renders a full HTML email: preview line, mark, headline, payment shares, button', () => {
+    const { html } = renderDailySummary(daily)
+    expect(html.startsWith('<!doctype html><html lang="id">')).toBe(true)
+    expect(html).toContain('Rp 1.234.000 dari 42 pesanan · +12% dibanding minggu lalu') // preheader
+    expect(html).toContain('src="https://app.example/logo-mark.png"')
+    expect(html).toContain('Ringkasan harian')
+    expect(html).toContain('▲ +12%')
+    expect(html).toContain('Minggu lalu di hari yang sama: Rp 1.100.000 (40 pesanan)')
+    // Shares of the payments total, whole percents half-up: 800.000 / 1.357.400 = 58.9 %.
+    expect(html).toContain('59%')
+    expect(html).toContain('41%')
+    expect(html).toContain('Kopi Susu Aren')
+    expect(html).toContain('Pembatalan: 1 pesanan (Rp 27.500)')
+    expect(html).toContain('href="https://app.example/"')
+    expect(html).toContain('Dicatat oleh Zuru')
+    // A drop gets a down arrow.
+    expect(renderDailySummary({ ...daily, changePct: -5n }).html).toContain('▼ -5%')
+  })
+
+  it('shows an empty-day box in HTML instead of the sales figures', () => {
+    const { html } = renderDailySummary({
+      ...daily,
+      orders: 0n,
+      netSales: 0n,
+      averageOrderValue: 0n,
+      changePct: -100n,
+      payments: [],
+      topItems: [],
+      voids: { count: 0, total: 0n },
+    })
+    expect(html).toContain('Tidak ada transaksi tercatat.')
+    expect(html).toContain('Stok menipis: 2 bahan')
+    expect(html).not.toContain('Penjualan bersih')
+    expect(html).not.toContain('-100%')
+    expect(html).not.toContain('Pembayaran')
+  })
+
   it('has an English version', () => {
     const e = renderDailySummary({ ...daily, locale: 'en', prevOrders: 0n, changePct: null })
     expect(e.subject).toBe('[ZuruPOS] Summary Thursday 26 Nov: Rp 1.234.000')
     expect(e.text).toContain('No sales on the same day last week.')
     expect(e.text).toContain('QRIS: Rp 800.000\nCash: Rp 557.400')
+    expect(e.text).toContain('Voids: 1 order (Rp 27.500)')
+    expect(e.html).toContain('<html lang="en">')
+    expect(e.html).toContain('Daily summary')
   })
 })
 
@@ -121,6 +162,24 @@ describe('renderWeeklySummary', () => {
     expect(e.text).toContain('Lihat Evaluasi menu: https://app.example/reports/menu')
   })
 
+  it('renders the HTML email with busy hours and tagged menu suggestions', () => {
+    const { html } = renderWeeklySummary({ ...weekly, shopName: 'Kopi <Senja>' })
+    expect(html).toContain('Ringkasan mingguan')
+    expect(html).toContain('Kopi &lt;Senja&gt;')
+    expect(html).not.toContain('<Senja>')
+    expect(html).toContain('Rp 8.400.000')
+    expect(html).toContain('▲ +12%')
+    expect(html).toContain('Rp 7.500.000')
+    expect(html).toContain('Paling ramai')
+    expect(html).toContain('Sabtu')
+    expect(html).toContain('15.00–16.00')
+    expect(html).toContain('Naikkan harga')
+    expect(html).toContain('Promosikan')
+    expect(html).toContain('±Rp 120.000 lebih banyak per 30 hari.')
+    expect(html).toContain('HPP belum lengkap di kategori Teh')
+    expect(html).toContain('href="https://app.example/reports/menu"')
+  })
+
   it('leaves out busy hours and menu suggestions when there is nothing to say', () => {
     const e = renderWeeklySummary({
       ...weekly,
@@ -133,5 +192,15 @@ describe('renderWeeklySummary', () => {
     expect(e.text).not.toContain('Jam ramai')
     expect(e.text).not.toContain('Saran menu')
     expect(e.text).toContain('Minggu sebelumnya tidak ada transaksi.')
+    expect(e.html).not.toContain('Jam ramai')
+    expect(e.html).not.toContain('Saran menu')
+    expect(e.html).toContain('tidak ada transaksi')
+  })
+})
+
+describe('email layout', () => {
+  it('points the mark at the dashboard, and leaves it out without a usable link', () => {
+    expect(logoUrlFor('https://app.zurupos.com/')).toBe('https://app.zurupos.com/logo-mark.png')
+    expect(logoUrlFor('not a url')).toBeNull()
   })
 })

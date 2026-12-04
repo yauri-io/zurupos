@@ -1,7 +1,9 @@
 // Daily summary email (SPEC §12.6, D-074). Sent every day, also when nothing was
 // recorded: then it says so plainly instead of showing zeros.
-import { escapeHtml } from './escape.js'
+import { divHalfUp } from '../../domain/decimal.js'
+import { barRows, button, emptyState, hero, notices, rankRows, section, tiles } from './blocks.js'
 import { formatIdr, formatLongDay, formatPct, formatShortDay } from './format.js'
+import { logoUrlFor, renderLayout } from './layout.js'
 import type { EmailLocale, RenderedEmail } from './types.js'
 
 export type PaymentMethod = 'cash' | 'qris' | 'debit' | 'credit' | 'transfer' | 'other'
@@ -42,6 +44,11 @@ const COPY = {
     lowStock: (n: number) => `Stok menipis: ${n} bahan`,
     cta: 'Buka dashboard',
     footer: 'Email ini bisa dimatikan di Pengaturan → Peringatan & perangkat.',
+    eyebrow: 'Ringkasan harian',
+    attention: 'Perlu dicek',
+    signature: 'Dicatat oleh Zuru',
+    preheader: (net: string, n: string) => `${net} dari ${n} pesanan`,
+    preheaderVs: (pct: string) => `${pct} dibanding minggu lalu`,
     methods: {
       cash: 'Tunai',
       qris: 'QRIS',
@@ -65,10 +72,15 @@ const COPY = {
     payments: 'Payments',
     top: 'Best sellers',
     sold: (n: string) => `${n} sold`,
-    voids: (n: number, total: string) => `Voids: ${n} orders (${total})`,
-    lowStock: (n: number) => `Low stock: ${n} ingredients`,
+    voids: (n: number, total: string) => `Voids: ${n} ${n === 1 ? 'order' : 'orders'} (${total})`,
+    lowStock: (n: number) => `Low stock: ${n} ${n === 1 ? 'ingredient' : 'ingredients'}`,
     cta: 'Open the dashboard',
     footer: 'You can turn this email off in Settings → Alerts & device.',
+    eyebrow: 'Daily summary',
+    attention: 'Worth checking',
+    signature: 'Recorded by Zuru',
+    preheader: (net: string, n: string) => `${net} from ${n} orders`,
+    preheaderVs: (pct: string) => `${pct} on last week`,
     methods: {
       cash: 'Cash',
       qris: 'QRIS',
@@ -87,7 +99,10 @@ export const renderDailySummary = (i: DailySummaryInput): RenderedEmail => {
     ? c.subjectEmpty(formatShortDay(i.day, i.locale))
     : c.subject(formatShortDay(i.day, i.locale), formatIdr(i.netSales))
 
-  // Each block is a list of lines; text and HTML are built from the same lines.
+  const lastWeek =
+    i.prevOrders > 0n ? c.lastWeek(formatIdr(i.prevNetSales), String(i.prevOrders)) : c.noLastWeek
+
+  // Plain-text version: blocks of lines.
   const blocks: { heading?: string; lines: string[] }[] = []
   if (empty) {
     blocks.push({ lines: [c.empty] })
@@ -100,10 +115,7 @@ export const renderDailySummary = (i: DailySummaryInput): RenderedEmail => {
     })
   }
   blocks.push({
-    lines: [
-      ...(i.changePct !== null && !empty ? [c.vsLastWeek(formatPct(i.changePct))] : []),
-      i.prevOrders > 0n ? c.lastWeek(formatIdr(i.prevNetSales), String(i.prevOrders)) : c.noLastWeek,
-    ],
+    lines: [...(i.changePct !== null && !empty ? [c.vsLastWeek(formatPct(i.changePct))] : []), lastWeek],
   })
   if (!empty && i.payments.length > 0) {
     blocks.push({
@@ -128,16 +140,58 @@ export const renderDailySummary = (i: DailySummaryInput): RenderedEmail => {
     `${title}\n\n` +
     blocks.map((b) => (b.heading ? `${b.heading}\n` : '') + b.lines.join('\n')).join('\n\n') +
     `\n\n${c.cta}: ${i.link}\n\n${c.footer}\n`
-  const html =
-    `<h2 style="font-size:18px">${escapeHtml(title)}</h2>` +
-    blocks
-      .map(
-        (b) =>
-          (b.heading ? `<p style="margin:16px 0 4px"><strong>${escapeHtml(b.heading)}</strong></p>` : '') +
-          `<p style="margin:${b.heading ? '0' : '12px 0 0'}">${b.lines.map(escapeHtml).join('<br>')}</p>`,
-      )
-      .join('') +
-    `<p style="margin-top:16px"><a href="${escapeHtml(i.link)}">${escapeHtml(c.cta)}</a></p>` +
-    `<p style="color:#666;font-size:12px">${escapeHtml(c.footer)}</p>`
+
+  // HTML version (layout.ts, blocks.ts). Payment shares are whole percents of
+  // the payments total, half-up.
+  const paymentsTotal = i.payments.reduce((sum, p) => sum + (p.amount > 0n ? p.amount : 0n), 0n)
+  const share = (amount: bigint) =>
+    paymentsTotal > 0n && amount > 0n ? divHalfUp(amount * 100n, paymentsTotal) : 0n
+  const html = renderLayout({
+    locale: i.locale,
+    preheader: empty
+      ? `${c.empty} ${lastWeek}`
+      : [
+          c.preheader(formatIdr(i.netSales), String(i.orders)),
+          ...(i.changePct !== null ? [c.preheaderVs(formatPct(i.changePct))] : []),
+        ].join(' · '),
+    eyebrow: c.eyebrow,
+    title: i.shopName,
+    subtitle: formatLongDay(i.day, i.locale),
+    logoUrl: logoUrlFor(i.link),
+    blocks: [
+      ...(empty
+        ? [emptyState(c.empty, lastWeek)]
+        : [
+            hero({ label: c.net, value: formatIdr(i.netSales), badge: i.changePct, note: lastWeek }),
+            tiles([
+              { label: c.orders, value: String(i.orders) },
+              { label: c.aov, value: formatIdr(i.averageOrderValue) },
+            ]),
+          ]),
+      ...(!empty && i.payments.length > 0
+        ? [
+            section(c.payments),
+            barRows(
+              i.payments.map((p) => ({
+                label: c.methods[p.method],
+                value: formatIdr(p.amount),
+                pct: share(p.amount),
+              })),
+            ),
+          ]
+        : []),
+      ...(!empty && i.topItems.length > 0
+        ? [
+            section(c.top),
+            rankRows(
+              i.topItems.map((t) => ({ name: t.name, note: c.sold(String(t.qty)), value: formatIdr(t.net) })),
+            ),
+          ]
+        : []),
+      ...(alerts.length > 0 ? [section(c.attention), notices(alerts)] : []),
+      button(c.cta, i.link),
+    ],
+    footer: [c.signature, c.footer],
+  })
   return { subject, text, html }
 }
