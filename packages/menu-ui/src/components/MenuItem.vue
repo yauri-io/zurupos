@@ -4,7 +4,10 @@
 // modifiers (D-098) gets a "Lihat pilihan" button over the whole card that
 // opens a bottom sheet with its options and extra prices: a native popover, so
 // it works before hydration, and the sheet's text is in the page for search
-// engines. The sheet is rendered once per item (`sheet`); the Rekomendasi copy
+// engines. The popover covers the whole screen: a dimmed close area behind the
+// panel catches taps outside it, so such a tap closes the sheet and can never
+// reach the card underneath (D-100). MenuPage slides the panel down before it
+// hides. The sheet is rendered once per item (`sheet`); the Rekomendasi copy
 // of the card opens the same one.
 import { computed, onMounted, ref } from 'vue'
 import { formatIdr } from '../format'
@@ -92,45 +95,57 @@ const groupNames = computed(() => props.item.modifiers.map((g) => g.name).join('
       :aria-labelledby="`${sheetId}-title`"
       data-testid="menu-item-sheet"
     >
-      <div class="zm-sheet-head">
-        <div>
-          <h3 :id="`${sheetId}-title`" class="zm-sheet-title">{{ item.name }}</h3>
-          <data class="zm-price" :value="item.price">{{ formatIdr(item.price) }}</data>
-        </div>
-        <button
-          type="button"
-          class="zm-sheet-close"
-          :popovertarget="sheetId"
-          popovertargetaction="hide"
-          :aria-label="t('close')"
-          :title="t('close')"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.25"
-            stroke-linecap="round"
-            aria-hidden="true"
-            focusable="false"
+      <button
+        type="button"
+        class="zm-sheet-scrim"
+        :popovertarget="sheetId"
+        popovertargetaction="hide"
+        tabindex="-1"
+        aria-hidden="true"
+        data-zm-close
+      />
+      <div class="zm-sheet-panel">
+        <div class="zm-sheet-head">
+          <div>
+            <h3 :id="`${sheetId}-title`" class="zm-sheet-title">{{ item.name }}</h3>
+            <data class="zm-price" :value="item.price">{{ formatIdr(item.price) }}</data>
+          </div>
+          <button
+            type="button"
+            class="zm-sheet-close"
+            :popovertarget="sheetId"
+            popovertargetaction="hide"
+            :aria-label="t('close')"
+            :title="t('close')"
+            data-zm-close
           >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <section v-for="g in item.modifiers" :key="g.name" class="zm-sheet-group">
-        <h4 class="zm-sheet-group-name">{{ g.name }}</h4>
-        <ul>
-          <li v-for="o in g.options" :key="o.name" class="zm-sheet-option">
-            <span>{{ o.name }}</span>
-            <data v-if="o.price_delta > 0" class="zm-price" :value="o.price_delta"
-              >+{{ formatIdr(o.price_delta) }}</data
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
             >
-          </li>
-        </ul>
-      </section>
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <section v-for="g in item.modifiers" :key="g.name" class="zm-sheet-group">
+          <h4 class="zm-sheet-group-name">{{ g.name }}</h4>
+          <ul>
+            <li v-for="o in g.options" :key="o.name" class="zm-sheet-option">
+              <span>{{ o.name }}</span>
+              <data v-if="o.price_delta > 0" class="zm-price" :value="o.price_delta"
+                >+{{ formatIdr(o.price_delta) }}</data
+              >
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
   </article>
 </template>

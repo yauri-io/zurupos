@@ -7,11 +7,12 @@
 // owner's colours and load animation (D-096) only change tokens and classes.
 // Semantic markup (main, h1/h2/h3, address, data prices, named sections) so
 // search engines, screen readers and AI agents read the same structure.
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { translate, type Locale, type MessageKey } from '../i18n'
 import { todayLine, weekdayIn, weekRows } from '../hours'
 import { srcset } from '../images'
 import { instagramLink, whatsappLink } from '../links'
+import { closeSheet, openSheet } from '../sheet'
 import { isTemplate, pageStyle } from '../templates'
 import type { PublicItem, PublicMenu } from '../types'
 import ContactIcon from './ContactIcon.vue'
@@ -80,6 +81,26 @@ onMounted(() => {
 })
 const shows = (url: string | undefined) => !!url && !broken.has(url)
 
+// Item sheets (D-100): the ✕ and the dimmed area close with a slide-down
+// instead of the instant native close; so does Escape. Without JavaScript the
+// same buttons still close the sheet natively.
+const onSheetClick = (event: MouseEvent) => {
+  const closer = event.target instanceof Element ? event.target.closest('[data-zm-close]') : null
+  const sheet = closer?.closest<HTMLElement>('.zm-sheet')
+  if (!sheet) return
+  event.preventDefault()
+  void closeSheet(sheet)
+}
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || !root.value) return
+  const sheet = openSheet(root.value)
+  if (!sheet) return
+  event.preventDefault()
+  void closeSheet(sheet)
+}
+onMounted(() => document.addEventListener('keydown', onKeydown, true))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
+
 // Tabs scroll to their section inside whatever scrolls (the page, or the
 // dashboard's phone frame) and never change the URL of the host page.
 const scrollTo = (id: string) => {
@@ -99,6 +120,7 @@ const scrollTo = (id: string) => {
     ]"
     :style="style"
     :lang="locale"
+    @click="onSheetClick"
   >
     <img
       v-if="shop.cover && shows(shop.cover.url_large)"
@@ -585,66 +607,92 @@ const scrollTo = (id: string) => {
   flex: none;
   font-weight: 700;
 }
-/* Hidden until opened, also where popover isn't supported. */
+/* The popover is a full-screen layer, hidden until opened (also where
+   popover isn't supported): a dimmed close area (scrim) under the panel, so a
+   tap outside the panel closes the sheet instead of reaching the page below
+   (D-100). Opening: the scrim fades in and the panel slides up. Closing:
+   MenuPage sets data-closing, the panel slides down and the scrim fades, then
+   the popover hides. Without JavaScript it closes at once. */
 .zm .zm-sheet {
   display: none;
   position: fixed;
-  inset: auto 0 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--zm-text);
+}
+.zm .zm-sheet:popover-open {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.zm .zm-sheet::backdrop {
+  background: transparent;
+}
+.zm .zm-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+  cursor: default;
+  touch-action: none;
+  transition: opacity 0.25s ease-out;
+}
+.zm-sheet-panel {
+  position: relative;
   width: 100%;
   max-width: 560px;
-  height: auto;
   max-height: min(80vh, 640px);
   margin: 0 auto;
   padding: 0 20px 24px;
   overflow-y: auto;
-  border: 0;
+  overscroll-behavior: contain;
   border-radius: 20px 20px 0 0;
   background: var(--zm-bg);
-  color: var(--zm-text);
   box-shadow: 0 -8px 30px rgb(0 0 0 / 0.25);
+  transition:
+    translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.2s ease-out;
+}
+.zm .zm-sheet[data-closing] .zm-sheet-scrim {
   opacity: 0;
-  transition-property: opacity, translate, display, overlay;
-  transition-duration: 0.25s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
 }
-/* Not nested, so browsers without CSS nesting still open the sheet. */
-.zm .zm-sheet:popover-open {
-  display: block;
-  opacity: 1;
+.zm .zm-sheet[data-closing] .zm-sheet-panel {
+  translate: 0 100%;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1), ease-in;
 }
+/* Entry: not nested, so browsers without CSS nesting still open the sheet. */
 @starting-style {
-  .zm .zm-sheet:popover-open {
+  .zm .zm-sheet:popover-open .zm-sheet-scrim {
     opacity: 0;
   }
+  .zm .zm-sheet:popover-open .zm-sheet-panel {
+    translate: 0 100%;
+  }
 }
-@media (prefers-reduced-motion: no-preference) {
+/* Reduced motion: the panel fades instead of sliding. */
+@media (prefers-reduced-motion: reduce) {
+  .zm .zm-sheet[data-closing] .zm-sheet-panel {
+    translate: none;
+    opacity: 0;
+  }
   @starting-style {
-    .zm .zm-sheet:popover-open {
-      translate: 0 40px;
+    .zm .zm-sheet:popover-open .zm-sheet-panel {
+      translate: none;
+      opacity: 0;
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .zm .zm-sheet {
-    transition-duration: 0.1s;
-  }
-}
-.zm .zm-sheet::backdrop {
-  background: rgb(0 0 0 / 0);
-  transition-property: background-color, display, overlay;
-  transition-duration: 0.25s;
-  transition-behavior: allow-discrete;
-}
-.zm .zm-sheet:popover-open::backdrop {
-  background: rgb(0 0 0 / 0.45);
-}
-@starting-style {
-  .zm .zm-sheet:popover-open::backdrop {
-    background: rgb(0 0 0 / 0);
-  }
-}
-.zm--preview .zm-sheet {
+.zm--preview .zm-sheet-panel {
   max-width: 359px;
 }
 .zm-sheet-head {

@@ -218,7 +218,11 @@ describe('MenuPage', () => {
     // A free option shows no price; owner text is escaped.
     expect(html).toContain('<span>Regular</span><!----></li>')
     expect(html).toContain('Oat &lt;milk&gt;')
-    expect(html).toContain('popovertargetaction="hide" aria-label="Tutup"')
+    expect(html).toMatch(/popovertargetaction="hide" aria-label="Tutup" title="Tutup" data-zm-close/)
+    // D-100: a dimmed close area under the panel catches taps outside it.
+    expect(html).toMatch(
+      /<button type="button" class="zm-sheet-scrim" popovertarget="zm-m-[^"]+0002" popovertargetaction="hide" tabindex="-1" aria-hidden="true" data-zm-close><\/button><div class="zm-sheet-panel">/,
+    )
     expect(await render(sampleMenu(), 'en')).toContain('>See options<')
   })
 
