@@ -184,4 +184,21 @@ describe('MenuPage', () => {
     // Inside the dashboard the preview must not add a second <main>.
     expect((await render(sampleMenu(), 'id', true)).startsWith('<div')).toBe(true)
   })
+  it('recommended items get a thumbs-up badge named for screen readers and agents', async () => {
+    for (const [locale, name] of [
+      ['id', 'Rekomendasi'],
+      ['en', 'Recommended'],
+    ] as const) {
+      const html = await render(sampleMenu(), locale)
+      const badges = html.match(/<span class="zm-badge zm-badge--rec"[^>]*>/g) ?? []
+      // Kopi Susu Gula Aren and Croissant, in their categories only (not in the Rekomendasi row).
+      expect(badges).toHaveLength(2)
+      for (const b of badges) {
+        expect(b).toContain('role="img"')
+        expect(b).toContain(`aria-label="${name}"`)
+      }
+      expect(html).not.toContain('★')
+      expect(html).toContain('<path d="M7 10v12">')
+    }
+  })
 })

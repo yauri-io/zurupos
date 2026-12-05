@@ -513,6 +513,11 @@ const scrollTo = (id: string) => {
   white-space: nowrap;
 }
 .zm-badge--rec {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 3px 8px;
   background: var(--zm-accent);
   color: var(--zm-on-accent);
 }

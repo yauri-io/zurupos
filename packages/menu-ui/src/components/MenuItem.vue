@@ -6,6 +6,7 @@ import { formatIdr } from '../format'
 import { translate, type Locale } from '../i18n'
 import { srcset } from '../images'
 import type { PublicItem } from '../types'
+import RecommendedIcon from './RecommendedIcon.vue'
 
 const props = defineProps<{ item: PublicItem; locale: Locale; badge: boolean; eager?: boolean }>()
 const broken = ref(false)
@@ -45,7 +46,15 @@ const t = (key: Parameters<typeof translate>[1]) => translate(props.locale, key)
       </div>
       <p v-if="item.sold_out || (badge && item.recommended)" class="zm-item-badges">
         <span v-if="item.sold_out" class="zm-badge zm-badge--out">{{ t('sold_out') }}</span>
-        <span v-if="badge && item.recommended" class="zm-badge zm-badge--rec">★ {{ t('recommended') }}</span>
+        <span
+          v-if="badge && item.recommended"
+          class="zm-badge zm-badge--rec"
+          role="img"
+          :aria-label="t('recommended')"
+          :title="t('recommended')"
+          data-testid="menu-item-recommended"
+          ><RecommendedIcon
+        /></span>
       </p>
     </div>
   </article>
