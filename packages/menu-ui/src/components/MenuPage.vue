@@ -135,17 +135,17 @@ const scrollTo = (id: string) => {
             rel="noopener noreferrer"
             :aria-label="t('whatsapp')"
             :title="t('whatsapp')"
-            ><ContactIcon name="chat"
+            ><ContactIcon name="whatsapp"
           /></a>
           <a
             v-if="shop.instagram"
-            class="zm-button zm-button--quiet"
+            class="zm-button"
             :href="instagramLink(shop.instagram)"
             target="_blank"
             rel="noopener noreferrer"
             :aria-label="t('instagram')"
             :title="t('instagram')"
-            ><ContactIcon name="camera"
+            ><ContactIcon name="instagram"
           /></a>
         </p>
       </section>
@@ -340,7 +340,8 @@ const scrollTo = (id: string) => {
   justify-content: center;
   gap: 12px;
 }
-/* Icon-only contact links: 44 px round targets, named by aria-label. */
+/* Icon-only contact links: 44 px light round targets, named by aria-label.
+   The brand icons keep their own colours (see ContactIcon.vue). */
 .zm a.zm-button {
   display: inline-flex;
   align-items: center;
@@ -348,8 +349,10 @@ const scrollTo = (id: string) => {
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  background: var(--zm-accent);
-  color: var(--zm-on-accent);
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px var(--zm-line),
+    0 1px 3px rgb(0 0 0 / 0.08);
   text-decoration: none;
 }
 .zm a.zm-button:focus-visible {
@@ -359,11 +362,6 @@ const scrollTo = (id: string) => {
 .zm .zm-icon {
   display: block;
   flex: none;
-}
-.zm a.zm-button--quiet {
-  background: transparent;
-  color: var(--zm-accent-text);
-  box-shadow: inset 0 0 0 1.5px var(--zm-accent-text);
 }
 .zm-h2 {
   font-family: var(--zm-heading-font);

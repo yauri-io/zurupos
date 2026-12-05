@@ -67,6 +67,11 @@ describe('MenuPage', () => {
         // No visible text beside the icon.
         expect(link.replace(/<[^>]+>/g, '').trim()).toBe('')
       })
+      // Brand icons keep their own colours: Google Maps pin, WhatsApp green, Instagram gradient.
+      expect(links[0]).toContain('fill="#34a853"')
+      expect(links[1]).toContain('fill="#25d366"')
+      expect(links[2]).toContain('clip-path="url(#zm-ig-glyph)"')
+      expect(links[2]).toContain('href="data:image/jpeg;base64,')
     }
   })
 
