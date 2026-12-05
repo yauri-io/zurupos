@@ -3,7 +3,10 @@
 // the dashboard's live preview. Fixed order: cover → logo, name, description →
 // today's hours and the week → address and contact icon links → Rekomendasi →
 // category tabs and sections → gallery → price note → footer. Missing parts
-// are left out without gaps. Templates only change the tokens and CSS.
+// are left out without gaps. Templates only change the tokens and CSS; the
+// owner's colours and load animation (D-096) only change tokens and classes.
+// Semantic markup (main, h1/h2/h3, address, data prices, named sections) so
+// search engines, screen readers and AI agents read the same structure.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { translate, type Locale, type MessageKey } from '../i18n'
 import { todayLine, weekdayIn, weekRows } from '../hours'
@@ -22,7 +25,23 @@ const props = withDefaults(
 const t = (key: MessageKey, params: Record<string, string> = {}) => translate(props.locale, key, params)
 const shop = computed(() => props.menu.shop)
 const template = computed(() => (isTemplate(shop.value.template) ? shop.value.template : 'papan'))
-const style = computed(() => pageStyle(template.value, shop.value.accent_color))
+const style = computed(() =>
+  pageStyle(template.value, {
+    accent: shop.value.accent_color,
+    background: shop.value.background_color,
+    text: shop.value.text_color,
+  }),
+)
+const animation = computed(() =>
+  ['fade', 'rise', 'cascade'].includes(shop.value.load_animation) ? shop.value.load_animation : null,
+)
+// Order of the blocks below the header, for the load animation's delays (D-096).
+const order = computed(() => {
+  const n = props.menu.categories.length
+  return { hours: 1, contact: 2, rec: 3, tabs: 4, cat: 5, gallery: 5 + n, note: 6 + n, foot: 7 + n }
+})
+const at = (i: number) => ({ '--zm-i': String(i) })
+const nth = (j: number) => ({ '--zm-j': String(j) })
 
 const today = computed(() => todayLine(shop.value.hours, shop.value.timezone, props.now, props.locale))
 const todayWeekday = computed(() => weekdayIn(props.now, shop.value.timezone))
@@ -69,7 +88,14 @@ const scrollTo = (id: string) => {
 </script>
 
 <template>
-  <div ref="root" class="zm" :class="`zm--${template}`" :style="style" :lang="locale">
+  <component
+    :is="preview ? 'div' : 'main'"
+    ref="root"
+    class="zm"
+    :class="[`zm--${template}`, animation ? `zm--anim zm--anim-${animation}` : null]"
+    :style="style"
+    :lang="locale"
+  >
     <img
       v-if="shop.cover && shows(shop.cover.url_large)"
       class="zm-cover"
@@ -101,7 +127,7 @@ const scrollTo = (id: string) => {
         <p v-if="shop.description" class="zm-desc">{{ shop.description }}</p>
       </header>
 
-      <section v-if="today" class="zm-hours" :aria-label="t('hours')">
+      <section v-if="today" class="zm-hours zm-anim" :style="at(order.hours)" :aria-label="t('hours')">
         <p class="zm-today" data-testid="menu-today">{{ today }}</p>
         <ul class="zm-week">
           <li
@@ -114,9 +140,9 @@ const scrollTo = (id: string) => {
         </ul>
       </section>
 
-      <section v-if="hasContact" class="zm-contact">
-        <p v-if="shop.address" class="zm-address">{{ shop.address }}</p>
-        <p class="zm-buttons">
+      <section v-if="hasContact" class="zm-contact zm-anim" :style="at(order.contact)">
+        <address v-if="shop.address" class="zm-address">{{ shop.address }}</address>
+        <p v-if="shop.maps_url || shop.whatsapp || shop.instagram" class="zm-buttons">
           <a
             v-if="shop.maps_url"
             class="zm-button"
@@ -150,16 +176,27 @@ const scrollTo = (id: string) => {
         </p>
       </section>
 
-      <section v-if="recommended.length" class="zm-rec" data-testid="menu-recommended">
-        <h2 class="zm-h2">{{ t('recommended') }}</h2>
+      <section
+        v-if="recommended.length"
+        class="zm-rec zm-anim"
+        :style="at(order.rec)"
+        aria-labelledby="zm-h-rec"
+        data-testid="menu-recommended"
+      >
+        <h2 id="zm-h-rec" class="zm-h2">{{ t('recommended') }}</h2>
         <ul class="zm-rec-list">
-          <li v-for="item in recommended" :key="item.id">
+          <li v-for="(item, j) in recommended" :key="item.id" :style="nth(j)">
             <MenuItem :item="item" :locale="locale" :badge="false" />
           </li>
         </ul>
       </section>
 
-      <nav v-if="menu.categories.length > 1" class="zm-tabs" :aria-label="t('categories')">
+      <nav
+        v-if="menu.categories.length > 1"
+        class="zm-tabs zm-anim"
+        :style="at(order.tabs)"
+        :aria-label="t('categories')"
+      >
         <a
           v-for="c in menu.categories"
           :key="c.id"
@@ -171,25 +208,32 @@ const scrollTo = (id: string) => {
       </nav>
 
       <section
-        v-for="c in menu.categories"
+        v-for="(c, ci) in menu.categories"
         :id="`zm-c-${c.id}`"
         :key="c.id"
-        class="zm-cat"
+        class="zm-cat zm-anim"
+        :style="at(order.cat + ci)"
+        :aria-labelledby="`zm-h-${c.id}`"
         data-testid="menu-category"
       >
-        <h2 class="zm-h2">{{ c.name }}</h2>
+        <h2 :id="`zm-h-${c.id}`" class="zm-h2">{{ c.name }}</h2>
         <ul class="zm-items">
-          <li v-for="item in c.items" :key="item.id" data-testid="menu-item">
+          <li v-for="(item, j) in c.items" :key="item.id" :style="nth(j)" data-testid="menu-item">
             <MenuItem :item="item" :locale="locale" :badge="true" />
           </li>
         </ul>
       </section>
 
-      <section v-if="menu.gallery.length" class="zm-gallery">
-        <h2 class="zm-h2">{{ t('gallery') }}</h2>
+      <section
+        v-if="menu.gallery.length"
+        class="zm-gallery zm-anim"
+        :style="at(order.gallery)"
+        aria-labelledby="zm-h-gallery"
+      >
+        <h2 id="zm-h-gallery" class="zm-h2">{{ t('gallery') }}</h2>
         <ul>
-          <template v-for="g in menu.gallery" :key="g.url_large">
-            <li v-if="shows(g.url_small)">
+          <template v-for="(g, gi) in menu.gallery" :key="g.url_large">
+            <li v-if="shows(g.url_small)" :style="nth(gi)">
               <img
                 :src="g.url_small"
                 :srcset="srcset(g)"
@@ -198,7 +242,7 @@ const scrollTo = (id: string) => {
                 :height="g.height"
                 loading="lazy"
                 decoding="async"
-                alt=""
+                :alt="t('gallery_photo', { name: shop.name, n: String(gi + 1) })"
                 :data-zm-img="g.url_small"
                 @error="broken.add(g.url_small)"
               />
@@ -207,13 +251,15 @@ const scrollTo = (id: string) => {
         </ul>
       </section>
 
-      <p v-if="priceNote" class="zm-note" data-testid="menu-price-note">{{ priceNote }}</p>
+      <p v-if="priceNote" class="zm-note zm-anim" :style="at(order.note)" data-testid="menu-price-note">
+        {{ priceNote }}
+      </p>
 
-      <footer class="zm-foot">
+      <footer class="zm-foot zm-anim" :style="at(order.foot)">
         <a :href="landingUrl" :target="preview ? '_blank' : undefined" rel="noopener">{{ t('footer') }}</a>
       </footer>
     </div>
-  </div>
+  </component>
 </template>
 
 <style>
@@ -332,6 +378,7 @@ const scrollTo = (id: string) => {
 .zm-address {
   color: var(--zm-muted);
   font-size: 0.9375rem;
+  font-style: normal;
 }
 .zm-buttons {
   margin-top: 10px;
@@ -629,6 +676,43 @@ const scrollTo = (id: string) => {
 @media (prefers-reduced-motion: reduce) {
   .zm * {
     scroll-behavior: auto !important;
+  }
+}
+
+/* Load animations (D-096). Only opacity and translate, on the compositor. The
+   cover and header never move, so the first screen (and LCP) shows at once.
+   Blocks start in page order (--zm-i, capped), items one after another
+   (--zm-j, capped); the indexes come from the server render, so this needs no
+   JavaScript. 'backwards' holds the first frame during the delay and leaves
+   nothing behind afterwards (a sticky tab bar keeps working). With reduced
+   motion nothing animates at all. */
+@keyframes zm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zm-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zm--anim-fade .zm-anim {
+    animation: zm-fade 0.5s ease-out backwards;
+    animation-delay: calc(min(var(--zm-i, 0), 8) * 70ms);
+  }
+  .zm--anim-rise .zm-anim {
+    animation: zm-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(min(var(--zm-i, 0), 8) * 80ms);
+  }
+  .zm--anim-cascade .zm-anim {
+    animation: zm-fade 0.35s ease-out backwards;
+    animation-delay: calc(min(var(--zm-i, 0), 6) * 60ms);
+  }
+  .zm--anim-cascade :is(.zm-items, .zm-rec-list, .zm-gallery ul) > li {
+    animation: zm-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(min(var(--zm-i, 0), 6) * 60ms + min(var(--zm-j, 0), 10) * 50ms + 80ms);
   }
 }
 </style>

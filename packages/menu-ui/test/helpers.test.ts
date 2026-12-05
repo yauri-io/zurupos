@@ -112,4 +112,21 @@ describe('menuSeo', () => {
     expect(s).not.toContain('</script>')
     expect(JSON.parse(s)).toEqual({ name: '</script><script>alert(1)</script>' })
   })
+
+  it('JSON-LD has ids, contact, price range and section links (D-097)', () => {
+    const seo = menuSeo(sampleMenu({ photos: true }), url, 'id')
+    expect(seo).toMatchObject({ imageWidth: 1600, imageHeight: 700, imageAlt: 'Kopi Demo' })
+    expect(seo.jsonLd).toMatchObject({
+      '@id': `${url}#shop`,
+      telephone: '+6281234567890',
+      priceRange: 'Rp 22.000–Rp 30.000',
+      logo: expect.stringContaining('-512.webp'),
+      hasMenu: { '@id': `${url}#menu`, url, inLanguage: 'id' },
+    })
+    const menu = seo.jsonLd['hasMenu'] as { hasMenuSection: { url: string }[] }
+    expect(menu.hasMenuSection[0]?.url).toMatch(new RegExp(`^${url}#zm-c-`))
+    const plain = menuSeo(sampleMenu(), url, 'id')
+    expect(plain).toMatchObject({ image: null, imageWidth: null, imageAlt: null })
+    expect(plain.jsonLd).not.toHaveProperty('logo')
+  })
 })

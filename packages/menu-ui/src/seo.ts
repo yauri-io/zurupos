@@ -1,8 +1,10 @@
-// Head data for a published menu (SPEC §12.7): title, description, link
-// preview image and JSON-LD FoodEstablishment with hours and the menu.
+// Head data for a published menu (SPEC §12.7, D-097): title, description, link
+// preview image with its size and alt text, and JSON-LD FoodEstablishment with
+// hours, contact, price range and the menu (sections and items with offers).
+import { formatIdr } from './format'
 import { translate, type Locale } from './i18n'
 import { instagramLink } from './links'
-import type { PublicMenu } from './types'
+import type { PublicImg, PublicMenu } from './types'
 
 const SCHEMA_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -11,6 +13,9 @@ export type MenuSeo = {
   description: string
   // Cover 1600, else logo 512, else none.
   image: string | null
+  imageWidth: number | null
+  imageHeight: number | null
+  imageAlt: string | null
   twitterCard: 'summary_large_image' | 'summary'
   jsonLd: Record<string, unknown>
 }
@@ -28,14 +33,28 @@ export const menuSeo = (menu: PublicMenu, canonicalUrl: string, locale: Locale):
       }),
     200,
   )
-  const image = shop.cover?.url_large ?? shop.logo?.url_large ?? null
+  const picture: PublicImg | null = shop.cover ?? shop.logo ?? null
+  const image = picture?.url_large ?? null
+  const prices = menu.categories.flatMap((c) => c.items.map((i) => i.price))
+  const low = prices.length ? Math.min(...prices) : null
+  const high = prices.length ? Math.max(...prices) : null
+  const priceRange =
+    low === null || high === null
+      ? null
+      : low === high
+        ? formatIdr(low)
+        : `${formatIdr(low)}–${formatIdr(high)}`
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'FoodEstablishment',
+    '@id': `${canonicalUrl}#shop`,
     name: shop.name,
     url: canonicalUrl,
     ...(shop.description ? { description: shop.description } : {}),
     ...(image ? { image } : {}),
+    ...(shop.logo ? { logo: shop.logo.url_large } : {}),
+    ...(shop.whatsapp ? { telephone: `+${shop.whatsapp}` } : {}),
+    ...(priceRange ? { priceRange } : {}),
     ...(shop.address
       ? { address: { '@type': 'PostalAddress', streetAddress: shop.address, addressCountry: 'ID' } }
       : {}),
@@ -50,10 +69,14 @@ export const menuSeo = (menu: PublicMenu, canonicalUrl: string, locale: Locale):
     })),
     hasMenu: {
       '@type': 'Menu',
+      '@id': `${canonicalUrl}#menu`,
       name: translate(locale, 'title', { name: shop.name }),
+      url: canonicalUrl,
+      inLanguage: locale,
       hasMenuSection: menu.categories.map((c) => ({
         '@type': 'MenuSection',
         name: c.name,
+        url: `${canonicalUrl}#zm-c-${c.id}`,
         hasMenuItem: c.items.map((i) => ({
           '@type': 'MenuItem',
           name: i.name,
@@ -72,6 +95,9 @@ export const menuSeo = (menu: PublicMenu, canonicalUrl: string, locale: Locale):
     title: translate(locale, 'title', { name: shop.name }),
     description,
     image,
+    imageWidth: picture?.width ?? null,
+    imageHeight: picture?.height ?? null,
+    imageAlt: picture ? shop.name : null,
     twitterCard: shop.cover ? 'summary_large_image' : 'summary',
     jsonLd,
   }

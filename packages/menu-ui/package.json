@@ -5,7 +5,9 @@
   "description": "The public online menu page: components, templates, accent colours, formatting (SPEC \u00a712.7, D-082). Used by apps/menu and the dashboard preview.",
   "exports": {
     ".": "./src/index.ts",
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./markdown": "./src/markdown.ts",
+    "./i18n": "./src/i18n.ts"
   },
   "scripts": {
     "test": "vitest run",

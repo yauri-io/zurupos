@@ -8,10 +8,11 @@ import type { Locale } from '../src/i18n'
 import type { PublicMenu } from '../src/types'
 import { MONDAY_10_WIB, sampleMenu } from './fixtures'
 
-const render = (menu: PublicMenu, locale: Locale = 'id') =>
+const render = (menu: PublicMenu, locale: Locale = 'id', preview = false) =>
   renderToString(
     createSSRApp({
-      render: () => h(MenuPage, { menu, locale, landingUrl: 'https://zurupos.com', now: MONDAY_10_WIB }),
+      render: () =>
+        h(MenuPage, { menu, locale, landingUrl: 'https://zurupos.com', now: MONDAY_10_WIB, preview }),
     }),
   )
 
@@ -134,5 +135,53 @@ describe('MenuPage', () => {
     expect(html).toContain('--zm-accent:#fff9c4')
     expect(html).toContain('--zm-on-accent:#111111')
     expect(html).not.toContain('--zm-accent-text:#fff9c4')
+  })
+
+  it('page colours (D-096): a dark background gets light text and a dark colour scheme', async () => {
+    const menu = sampleMenu({ template: 'foto' })
+    menu.shop.background_color = '#1a1a2e'
+    const html = await render(menu)
+    expect(html).toContain('--zm-bg:#1a1a2e')
+    expect(html).toContain('--zm-text:#f7f5f2')
+    expect(html).toContain('color-scheme:dark')
+    menu.shop.background_color = null
+    menu.shop.text_color = '#0b3d2e'
+    const light = await render(menu)
+    expect(light).toContain('--zm-text:#0b3d2e')
+    expect(light).toContain('color-scheme:light')
+  })
+
+  it('load animation (D-096): a class on the root, block order and item order as variables', async () => {
+    const still = await render(sampleMenu())
+    expect(still).not.toContain('zm--anim')
+    for (const animation of ['fade', 'rise', 'cascade'] as const) {
+      const menu = sampleMenu()
+      menu.shop.load_animation = animation
+      const html = await render(menu)
+      expect(html).toContain(`zm--anim zm--anim-${animation}`)
+    }
+    // Hours 1, contact 2, Rekomendasi 3, tabs 4, then the categories from 5.
+    expect(still).toMatch(/class="zm-hours zm-anim" style="--zm-i:1;"/)
+    expect(still).toMatch(/id="zm-c-[^"]+c1" class="zm-cat zm-anim" style="--zm-i:5;"/)
+    expect(still).toMatch(/id="zm-c-[^"]+c2" class="zm-cat zm-anim" style="--zm-i:6;"/)
+    expect(still).toContain('style="--zm-j:2;" data-testid="menu-item"')
+    // The cover and header never animate (first screen and LCP at once).
+    expect(still).not.toMatch(/zm-(cover|head)[^"]*zm-anim/)
+  })
+
+  it('semantic markup for search engines, screen readers and AI agents', async () => {
+    const html = await render(sampleMenu({ photos: true }))
+    expect(html.startsWith('<main')).toBe(true)
+    expect(html).toContain('<h1 class="zm-name">Kopi Demo</h1>')
+    expect(html).toContain('<address class="zm-address">Jl. Braga No. 12, Bandung</address>')
+    expect(html).toContain('<data class="zm-price" value="25000">Rp 25.000</data>')
+    expect(html).toMatch(/<h3 class="zm-item-name">Latte<\/h3>/)
+    expect(html).toMatch(
+      /aria-labelledby="zm-h-[^"]+c1"[^>]*>\s*<h2 id="zm-h-[^"]+c1" class="zm-h2">Kopi<\/h2>/,
+    )
+    expect(html).toContain('alt="Foto Kopi Demo 1"')
+    expect(html).toContain('href="#zm-c-')
+    // Inside the dashboard the preview must not add a second <main>.
+    expect((await render(sampleMenu(), 'id', true)).startsWith('<div')).toBe(true)
   })
 })

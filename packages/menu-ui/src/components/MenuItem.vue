@@ -41,7 +41,7 @@ const t = (key: Parameters<typeof translate>[1]) => translate(props.locale, key)
       <div class="zm-item-line">
         <h3 class="zm-item-name">{{ item.name }}</h3>
         <span class="zm-leader" aria-hidden="true" />
-        <span class="zm-price">{{ formatIdr(item.price) }}</span>
+        <data class="zm-price" :value="item.price">{{ formatIdr(item.price) }}</data>
       </div>
       <p v-if="item.sold_out || (badge && item.recommended)" class="zm-item-badges">
         <span v-if="item.sold_out" class="zm-badge zm-badge--out">{{ t('sold_out') }}</span>
