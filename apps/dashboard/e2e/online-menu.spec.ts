@@ -98,8 +98,24 @@ test('owner sets up the online menu at 375 px', async ({ page }) => {
   // Look.
   await page.getByTestId('templates').getByText('Hangat', { exact: true }).click()
   await page.getByTestId('accent-input').fill('#C8873A')
+  // D-096: background and text colour, with a note when the text had to be made readable.
+  await page.getByTestId('background-input').fill('#1A1A2E')
+  await page.getByTestId('text-color-input').fill('#2a2a3e')
+  await expect(page.getByTestId('text-adjusted')).toBeVisible()
+  await page.getByTestId('text-color-reset').click()
+  await expect(page.getByTestId('text-adjusted')).toHaveCount(0)
+  await page.getByTestId('animations').getByText('Berurutan', { exact: true }).click()
+  await expect(page.getByTestId('replay-animation')).toBeVisible()
   await page.getByTestId('save-look').click()
   await expect(page.getByText('Tersimpan').first()).toBeVisible()
+  const saved = await page.request.get(`${API}/v1/online-menu`, { headers })
+  expect(await saved.json()).toMatchObject({
+    template: 'hangat',
+    accent_color: '#c8873a',
+    background_color: '#1a1a2e',
+    text_color: null,
+    load_animation: 'cascade',
+  })
 
   // Profile: the 3000×2000 photo is shrunk in the browser, then accepted.
   await page.getByTestId('logo').getByTestId('photo-input').setInputFiles({

@@ -67,3 +67,47 @@ export const hoursRows = (saved: { weekday: number; opens: string; closes: strin
 
 export const hoursBody = (rows: HoursRow[]) =>
   rows.filter((r) => r.open).map(({ weekday, opens, closes }) => ({ weekday, opens, closes }))
+
+// --- Tampilan (D-096): colours and load animation.
+
+export const LOAD_ANIMATIONS = ['none', 'fade', 'rise', 'cascade'] as const
+export type LoadAnimation = (typeof LOAD_ANIMATIONS)[number]
+
+export type MenuLook = {
+  template: 'foto' | 'papan' | 'hangat'
+  accent_color: string
+  // '' while the owner uses the template's own colour (sent as null).
+  background_color: string
+  text_color: string
+  load_animation: LoadAnimation
+}
+
+// "#C8873A" → "#c8873a"; "" → null (the template's colour); anything else 'invalid'.
+export const normalizeHex = (input: string): string | null | 'invalid' => {
+  const value = input.trim().toLowerCase()
+  if (value === '') return null
+  return /^#[0-9a-f]{6}$/.test(value) ? value : 'invalid'
+}
+
+// The look as the shop fields the preview page reads. A colour still being
+// typed keeps the saved one, so the preview never shows a broken page.
+export const previewShop = <
+  S extends { accent_color: string; background_color: string | null; text_color: string | null },
+>(
+  shop: S,
+  look: MenuLook,
+): S => {
+  const pick = (input: string, saved: string | null) => {
+    const v = normalizeHex(input)
+    return v === 'invalid' ? saved : v
+  }
+  const accent = normalizeHex(look.accent_color)
+  return {
+    ...shop,
+    template: look.template,
+    accent_color: typeof accent === 'string' && accent !== 'invalid' ? accent : shop.accent_color,
+    background_color: pick(look.background_color, shop.background_color),
+    text_color: pick(look.text_color, shop.text_color),
+    load_animation: look.load_animation,
+  }
+}

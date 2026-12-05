@@ -2,7 +2,8 @@
 // localhost:3001 shows the right items, prices, Habis, Rekomendasi and today's
 // hours, for each template with no photos and with all photos, at 360 px and
 // desktop; head tags and JSON-LD; old slug → 308 keeping ?s=qr; unpublishing →
-// 404 within 15 s; page budget; the dashboard's live preview.
+// 404 within 15 s; page budget; the dashboard's live preview; page colours and
+// load animation, the Markdown copy and robots/llms.txt (D-096, D-097).
 import { randomUUID } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
@@ -210,7 +211,8 @@ test('publish in the dashboard, then the public page in every template', async (
     ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content'),
     ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content'),
     description: document.querySelector('meta[name=description]')?.getAttribute('content'),
-    robots: document.querySelector('meta[name=robots]'),
+    robots: document.querySelector('meta[name=robots]')?.getAttribute('content'),
+    markdown: document.querySelector('link[rel=alternate][type="text/markdown"]')?.getAttribute('href'),
     ld: document.querySelector('script[type="application/ld+json"]')?.textContent ?? '',
   }))
   expect(head).toMatchObject({
@@ -219,7 +221,8 @@ test('publish in the dashboard, then the public page in every template', async (
     ogTitle: `${owner.shop_name} — Menu dan harga`,
     ogUrl: `http://localhost:3001/${slug}`,
     description: 'Kopi susu gula aren di tengah Braga.',
-    robots: null,
+    robots: 'index, follow, max-image-preview:large',
+    markdown: `/${slug}.md`,
   })
   const ld = JSON.parse(head.ld) as Record<string, unknown> & {
     hasMenu: {
@@ -233,6 +236,22 @@ test('publish in the dashboard, then the public page in every template', async (
     name: 'Kopi Susu Gula Aren',
     offers: { price: '25000', priceCurrency: 'IDR' },
   })
+
+  // The Markdown copy for AI agents (D-097): same items and prices, not indexed.
+  const md = await page.request.get(`${MENU}/${slug}.md`)
+  expect(md.status()).toBe(200)
+  expect(md.headers()).toMatchObject({
+    'content-type': 'text/markdown; charset=utf-8',
+    'x-robots-tag': 'noindex',
+    vary: 'Accept-Language',
+  })
+  const text = await md.text()
+  expect(text).toContain(`# ${owner.shop_name} — Menu dan harga`)
+  expect(text).toContain('- Kopi Susu Gula Aren: Rp 25.000 (Rekomendasi)')
+  expect(text).toContain('(Habis)')
+  expect((await page.request.get(`${MENU}/${slug}-tidak-ada.md`)).status()).toBe(404)
+  expect(await (await page.request.get(`${MENU}/robots.txt`)).text()).toContain('Disallow: /_data/')
+  expect(await (await page.request.get(`${MENU}/llms.txt`)).text()).toContain('/<slug>.md')
 
   // Page budget: HTML + CSS + JS under 150 KB compressed, before images.
   const sizes: { url: string; gz: number }[] = []
@@ -294,6 +313,31 @@ test('publish in the dashboard, then the public page in every template', async (
     .toBeLessThanOrEqual(1)
   expect(await chart.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   expect(dashboardBeacons).toEqual([])
+
+  // Page colours and load animation (D-096): a dark background gets light
+  // text, the animation plays and ends with everything visible.
+  await api(page, 'PATCH', '/online-menu', { background_color: '#1a1a2e', load_animation: 'cascade' })
+  // After the views check: each page load sends a beacon, and that check needs
+  // the beacon rate limit (30/min per IP). Wait on the HTML, which sends none.
+  await expect
+    .poll(async () => (await page.request.get(`${MENU}/${slug}`)).text(), CACHE_WAIT)
+    .toMatch(/class="zm zm--\w+ zm--anim zm--anim-cascade"/)
+  await pub.goto(`${MENU}/${slug}`)
+  const look = await pub.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('main.zm')
+    if (!root) throw new Error('no page root')
+    const css = getComputedStyle(root)
+    return { bg: css.backgroundColor, text: css.color, scheme: css.colorScheme }
+  })
+  expect(look).toEqual({ bg: 'rgb(26, 26, 46)', text: 'rgb(247, 245, 242)', scheme: 'dark' })
+  await expect.poll(() => pub.evaluate(() => document.getAnimations().length), { timeout: 5000 }).toBe(0)
+  const hidden = await pub.evaluate(
+    () =>
+      [...document.querySelectorAll('.zm-anim, .zm-items > li')].filter(
+        (el) => Number(getComputedStyle(el).opacity) < 1,
+      ).length,
+  )
+  expect(hidden).toBe(0)
 
   // Unpublishing → 404 within 15 s.
   await page.getByTestId('publish-switch').click()

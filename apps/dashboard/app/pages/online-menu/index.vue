@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Online menu, owner only (SPEC §12.7, PRD F18). Mobile first: one column of
-// cards. The live preview and the views card come in O2 and O3.
+// cards, with the live preview beside them on wide screens.
+import { palette } from '@zurupos/menu-ui'
+
 definePageMeta({ permission: 'online_menu.manage' })
 const { t } = useI18n()
 const api = useApi()
@@ -72,13 +74,45 @@ const downloadQr = async () => {
 
 // --- Tampilan and Profil (one PATCH each).
 const TEMPLATES = ['foto', 'papan', 'hangat'] as const
-const look = ref({ template: menu.value.template, accent_color: menu.value.accent_color })
-const accentValid = computed(() => /^#[0-9a-fA-F]{6}$/.test(look.value.accent_color))
+const look = ref<MenuLook>({
+  template: menu.value.template,
+  accent_color: menu.value.accent_color,
+  background_color: menu.value.background_color ?? '',
+  text_color: menu.value.text_color ?? '',
+  load_animation: menu.value.load_animation,
+})
+const accent = computed(() => normalizeHex(look.value.accent_color))
+const background = computed(() => normalizeHex(look.value.background_color))
+const textColor = computed(() => normalizeHex(look.value.text_color))
+const lookValid = computed(
+  () =>
+    typeof accent.value === 'string' &&
+    accent.value !== 'invalid' &&
+    background.value !== 'invalid' &&
+    textColor.value !== 'invalid',
+)
+// What the page will really use (D-096), for the colour wells and the note
+// when a picked text colour had to be made more readable.
+const effective = computed(() =>
+  palette(look.value.template, {
+    accent: typeof accent.value === 'string' && accent.value !== 'invalid' ? accent.value : '#6b4f3a',
+    background: background.value === 'invalid' ? null : background.value,
+    text: textColor.value === 'invalid' ? null : textColor.value,
+  }),
+)
+const replay = ref(0)
 const saveLook = () =>
   run(async () => {
+    if (!lookValid.value || accent.value === 'invalid' || accent.value === null) return
     menu.value = await unwrap(
       api.PATCH('/v1/online-menu', {
-        body: { template: look.value.template, accent_color: look.value.accent_color },
+        body: {
+          template: look.value.template,
+          accent_color: accent.value,
+          background_color: background.value === 'invalid' ? null : background.value,
+          text_color: textColor.value === 'invalid' ? null : textColor.value,
+          load_animation: look.value.load_animation,
+        },
       }),
     )
   })
@@ -345,29 +379,72 @@ const copyToAll = (row: HoursRow) => {
               "
               data-testid="templates"
             />
-            <UFormField
+            <OnlineMenuColorField
+              v-model="look.accent_color"
               :label="t('online_menu.accent')"
               :help="t('online_menu.accent_help')"
-              :error="accentValid ? undefined : t('online_menu.accent_invalid')"
-            >
-              <div class="flex items-center gap-3">
-                <input
-                  type="color"
-                  :value="accentValid ? look.accent_color.toLowerCase() : '#000000'"
-                  class="h-10 w-14 cursor-pointer rounded border border-default bg-transparent"
-                  :aria-label="t('online_menu.accent')"
-                  @input="(e) => (look.accent_color = (e.target as HTMLInputElement).value)"
-                />
-                <UInput v-model="look.accent_color" class="w-32" maxlength="7" data-testid="accent-input" />
-              </div>
-            </UFormField>
-            <UButton
-              class="self-start"
-              :label="t('common.save')"
-              :disabled="!accentValid"
-              data-testid="save-look"
-              @click="saveLook"
+              :effective="effective.accent"
+              testid="accent"
             />
+            <OnlineMenuColorField
+              v-model="look.background_color"
+              :label="t('online_menu.background')"
+              :help="t('online_menu.background_help')"
+              :effective="effective.bg"
+              optional
+              testid="background"
+            />
+            <OnlineMenuColorField
+              v-model="look.text_color"
+              :label="t('online_menu.text_color')"
+              :help="t('online_menu.text_color_help')"
+              :effective="effective.text"
+              optional
+              testid="text-color"
+            />
+            <UAlert
+              v-if="effective.text_adjusted"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-info"
+              :description="t('online_menu.text_adjusted', { color: effective.text })"
+              data-testid="text-adjusted"
+            />
+            <UFormField :label="t('online_menu.animation')" :help="t('online_menu.animation_help')">
+              <URadioGroup
+                v-model="look.load_animation"
+                :items="
+                  LOAD_ANIMATIONS.map((v) => ({
+                    value: v,
+                    label: t(`online_menu.animations.${v}`),
+                    description: t(`online_menu.animations.${v}_help`),
+                  }))
+                "
+                data-testid="animations"
+              />
+            </UFormField>
+            <div class="flex flex-wrap items-center gap-2">
+              <UButton
+                :label="t('common.save')"
+                :disabled="!lookValid"
+                data-testid="save-look"
+                @click="saveLook"
+              />
+              <UButton
+                v-if="look.load_animation !== 'none'"
+                variant="outline"
+                color="neutral"
+                icon="i-lucide-play"
+                :label="t('online_menu.replay')"
+                data-testid="replay-animation"
+                @click="
+                  () => {
+                    replay++
+                    if (!wide) previewOpen = true
+                  }
+                "
+              />
+            </div>
           </div>
         </UCard>
 
@@ -576,17 +653,12 @@ const copyToAll = (row: HoursRow) => {
       <!-- Live preview: beside the form on wide screens, behind a button on phones. -->
       <aside class="hidden xl:block sticky top-4">
         <p class="text-sm text-muted mb-2 text-center">{{ t('online_menu.preview_help') }}</p>
-        <OnlineMenuPreview
-          v-if="wide"
-          :template="look.template"
-          :accent="look.accent_color"
-          :version="menu"
-        />
+        <OnlineMenuPreview v-if="wide" :look="look" :version="menu" :replay="replay" />
       </aside>
     </div>
     <UModal v-model:open="previewOpen" fullscreen :title="t('online_menu.preview')">
       <template #body>
-        <OnlineMenuPreview :template="look.template" :accent="look.accent_color" :version="menu" />
+        <OnlineMenuPreview :look="look" :version="menu" :replay="replay" />
       </template>
     </UModal>
   </PagePanel>

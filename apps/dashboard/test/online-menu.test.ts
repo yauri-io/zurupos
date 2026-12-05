@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  LOAD_ANIMATIONS,
   SLUG_RE,
   fitWithin,
+  normalizeHex,
+  previewShop,
+  type MenuLook,
   hoursBody,
   hoursRows,
   normalizeInstagram,
@@ -93,5 +97,48 @@ describe('hours rows', () => {
       { weekday: 5, opens: '18:00', closes: '01:00' },
     ]
     expect(hoursBody(hoursRows(saved))).toEqual(saved)
+  })
+})
+
+describe('look (D-096)', () => {
+  const shop = { accent_color: '#6b4f3a', background_color: null, text_color: '#111111', template: 'papan' }
+  const look = (over: Partial<MenuLook> = {}): MenuLook => ({
+    template: 'foto',
+    accent_color: '#C8873A',
+    background_color: '',
+    text_color: '',
+    load_animation: 'rise',
+    ...over,
+  })
+
+  it.each([
+    ['#C8873A', '#c8873a'],
+    ['  #1a1a2e ', '#1a1a2e'],
+    ['', null],
+    ['#fff', 'invalid'],
+    ['red', 'invalid'],
+  ])('normalizeHex(%s) → %s', (input, out) => {
+    expect(normalizeHex(input)).toBe(out)
+  })
+
+  it('previewShop applies the unsaved look; empty means the template colour', () => {
+    expect(previewShop(shop, look({ background_color: '#1A1A2E' }))).toEqual({
+      template: 'foto',
+      accent_color: '#c8873a',
+      background_color: '#1a1a2e',
+      text_color: null,
+      load_animation: 'rise',
+    })
+  })
+
+  it('previewShop keeps the saved colour while one is half typed', () => {
+    expect(previewShop(shop, look({ accent_color: '#c88', text_color: '#12' }))).toMatchObject({
+      accent_color: '#6b4f3a',
+      text_color: '#111111',
+    })
+  })
+
+  it('the animation choices match the API', () => {
+    expect(LOAD_ANIMATIONS).toEqual(['none', 'fade', 'rise', 'cascade'])
   })
 })
