@@ -1,9 +1,10 @@
-// Any brand colour, readable text (D-082, SPEC §12.7). Pure functions.
+// Any brand colour, readable text (D-082, D-096, SPEC §12.7). Pure functions.
 //   on_accent:   #ffffff or #111111, whichever contrasts more with the accent
 //                (text on accent-coloured buttons and badges);
-//   accent_text: the accent darkened in OKLCH lightness steps of 0.02 until it
-//                has at least 4.5:1 against the template background (accent
-//                used as text or links on the page).
+//   accent_text: the accent moved in OKLCH lightness steps of 0.02 until it
+//                has at least 4.5:1 against the page background (accent used
+//                as text or links on the page): darker on a light background,
+//                lighter on a dark one (D-096).
 
 export type AccentColors = { accent: string; on_accent: string; accent_text: string }
 
@@ -74,16 +75,32 @@ const fromOklch = ({ l: L, c, h }: Oklch): string => {
   return toHex(rgb.map((v) => fromLinear(Math.min(1, Math.max(0, v)))) as Rgb)
 }
 
+// A light background reads better with dark text, a dark one with light text.
+export const isDark = (background: string): boolean =>
+  contrast(WHITE, background) > contrast('#000000', background)
+
+const minContrast = (color: string, against: readonly string[]): number =>
+  Math.min(...against.map((bg) => contrast(color, bg)))
+
+// `color` kept as it is when it already has `min` against every background,
+// else moved in OKLCH lightness steps of 0.02 (hue and chroma kept) away from
+// the first background (darker on light, lighter on dark) until it does.
+export const readableOn = (color: string, against: readonly string[], min = MIN_CONTRAST): string => {
+  const [first] = against
+  if (first === undefined) throw new Error('readableOn: no background')
+  let out = toHex(parseHex(color))
+  if (minContrast(out, against) >= min) return out
+  const step = isDark(first) ? STEP : -STEP
+  const end = step > 0 ? '#ffffff' : '#000000'
+  const lch = toOklch(out)
+  for (let l = lch.l + step; ; l += step) {
+    out = l <= 0 || l >= 1 ? end : fromOklch({ ...lch, l })
+    if (l <= 0 || l >= 1 || minContrast(out, against) >= min) return out
+  }
+}
+
 export const accentColors = (accent: string, background: string): AccentColors => {
   const base = toHex(parseHex(accent))
   const onAccent = contrast(WHITE, base) >= contrast(NEAR_BLACK, base) ? WHITE : NEAR_BLACK
-  let text = base
-  if (contrast(text, background) < MIN_CONTRAST) {
-    const lch = toOklch(base)
-    for (let l = lch.l - STEP; ; l -= STEP) {
-      text = l <= 0 ? '#000000' : fromOklch({ ...lch, l })
-      if (l <= 0 || contrast(text, background) >= MIN_CONTRAST) break
-    }
-  }
-  return { accent: base, on_accent: onAccent, accent_text: text }
+  return { accent: base, on_accent: onAccent, accent_text: readableOn(base, [background]) }
 }
