@@ -223,7 +223,7 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 
 
 ### Deployed — 2026-11-22
-- The landing page is live at `https://zurupos.com`; `www` redirects to it. Its main action is *Chat via Whatsapp* (0851-9009-5200).
+- The landing page is live at `https://zurupos.com`; `www` redirects to it. Its main action is *Chat via Whatsapp* (0818-0690-7777).
 - The server runs `1b544bc`, and only Caddy was restarted.
 - A backup taken just before the update reached R2 (10 dumps in the bucket).
 - Checked through Cloudflare:
