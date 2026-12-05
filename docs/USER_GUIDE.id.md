@@ -190,6 +190,8 @@ Di **Tampilan**, pilih satu dari tiga gaya, lalu tekan **Simpan**:
 
 **Animasi saat dibuka** mengatur cara isi menu muncul: **Tanpa animasi**, **Muncul perlahan**, **Naik** atau **Berurutan** (menu muncul satu per satu). Nama toko dan bagian paling atas selalu langsung tampil. Tekan **Putar ulang** untuk melihat animasinya lagi di pratinjau. Pengunjung yang mengatur HP-nya untuk mengurangi gerakan tidak melihat animasi.
 
+Menu yang direkomendasikan diberi tanda jempol. Menu yang punya pilihan (misalnya ukuran, gula, es) menampilkan **Lihat pilihan**; pelanggan mengetuknya untuk melihat semua pilihan beserta tambahan harganya. Pilihan diambil dari **Pilihan Menu** di dasbor: grup yang diarsipkan dan pilihan yang dinonaktifkan tidak tampil.
+
 Di laptop, **pratinjau** seukuran HP ada di samping formulir. Di HP, tekan **Pratinjau** di atas halaman. Pratinjau langsung berubah saat Anda memilih gaya, warna atau animasi, sebelum disimpan.
 
 ### Profil, jam buka dan galeri
