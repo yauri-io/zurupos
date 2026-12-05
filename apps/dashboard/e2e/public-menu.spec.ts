@@ -238,6 +238,23 @@ test('publish in the dashboard, then the public page in every template', async (
     .click()
   await sheet.getByRole('button', { name: 'Tutup' }).click()
   await expect(sheet).toBeHidden()
+  // D-100: a tap outside the sheet, over another item, closes it with the
+  // slide-down and never opens that other item.
+  await pub.setViewportSize({ width: 375, height: 760 })
+  const first = pub.getByTestId('menu-item').nth(0)
+  await first.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const box = await first.boundingBox()
+  if (!box) throw new Error('first item not on screen')
+  await pub
+    .getByTestId('menu-item')
+    .nth(1)
+    .getByRole('button', { name: /Lihat pilihan/ })
+    .click()
+  await expect(sheet).toBeVisible()
+  await pub.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(sheet).toHaveAttribute('data-closing', '')
+  await expect(sheet).toBeHidden()
+  await expect(pub.getByRole('dialog')).toHaveCount(0)
 
   // Head: canonical, Open Graph and valid JSON-LD.
   const head = await pub.evaluate(() => ({
