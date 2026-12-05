@@ -383,3 +383,10 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Run: `pnpm --filter @zurupos/api test test/public-menu`; `pnpm --filter @zurupos/menu-ui test`; with the stack up, `pnpm --filter @zurupos/dashboard test:e2e e2e/public-menu.spec.ts`.
 - Tests: menu-ui 81, API public-menu + online-menu + RLS 483, dashboard unit 125, e2e `online-menu` and `public-menu` (sandbox, Postgres 16). No migration.
 - Known issues: browsers older than 2024 (no `popover`) show the button but can't open the sheet; the user guide PDFs weren't re-exported.
+
+### Cashier add feedback and Done screen *Tutup* — 2026-12-05 (local; not released)
+- Done (D-099): item tiles show a count badge for items already in the cart and pop and flash on each add (light haptic too); the phone cart-bar badge pops. The Done screen has *Tutup* (back to the menu, closing the phone cart sheet); the auto-return now goes to the menu too; *Pesanan baru* is unchanged.
+- Run: `cd apps/cashier && flutter pub get && flutter analyze && flutter test`.
+- Tests: cashier 170 pass, 1 skipped (run by the owner on the Mac; `flutter analyze` clean for these files).
+- Known issues: the animation's feel and the haptic still need a check on the real tablet; tablets get it with the next `cashier-v*` release.
+

@@ -653,10 +653,10 @@ Auth headers: dashboard = cookie; cashier app = `X-Device-Token` + `Authorizatio
 ### 11.1 Screens
 1. **Pair device** — email, password, device name.
 2. **Staff picker** — grid of names with role badges → **PIN pad** (large keys). Lockout message with countdown.
-3. **Order screen** (cashier/manager/owner) — tablet landscape: left = category tabs + item grid (colour tiles, sold-out greyed with label); right = cart (lines with modifiers summary, qty stepper, line note, swipe/delete, line discount), order type toggle, customer name, totals, big **Bayar (Pay)** button. Phone portrait: grid full screen, cart as bottom sheet with total bar.
+3. **Order screen** (cashier/manager/owner) — tablet landscape: left = category tabs + item grid (colour tiles, sold-out greyed with label, a count badge for items already in the cart, a short pop on each add); right = cart (lines with modifiers summary, qty stepper, line note, swipe/delete, line discount), order type toggle, customer name, totals, big **Bayar (Pay)** button. Phone portrait: grid full screen, cart as bottom sheet with total bar.
 4. **Modifier sheet** — groups in order, required marked, defaults pre-selected, price deltas shown, qty, note, *Add* disabled until valid.
 5. **Payment screen** — total large; method buttons (enabled methods only); cash: quick amounts + numeric pad + change; non-cash: optional provider chips + reference; *Add split payment*; remaining amount shown; *Selesai (Complete)* enabled only when fully covered and online.
-6. **Done screen** — order number huge, change due huge (if cash), print status per printer with *Retry*, *New order* (auto-return after 5 s configurable).
+6. **Done screen** — order number huge, change due huge (if cash), print status per printer with *Retry*, *Tutup (Close)* back to the menu and *New order* back to the cart (auto-return to the menu after 5 s configurable).
 7. **Orders today** — list, search, detail, reprint, void (with approval PIN sheet for cashier).
 8. **Stock** (employee, manager, owner) — ingredient list with levels and low/negative badges; actions: stock-in, waste, stock count (count mode = list with number inputs, submit all).
 9. **Settings** (manager/owner on device) — printers, auto-print, paper width, idle lock, language, sold-out toggles.
