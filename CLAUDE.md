@@ -122,6 +122,7 @@ flutter build apk --debug
 pnpm --filter @zurupos/menu-ui test       # accent, hours, SEO, server-rendered templates
 pnpm --filter @zurupos/menu dev           # on the host, against the API on :4000
 pnpm --filter @zurupos/menu build
+curl -H 'accept-language: en' http://localhost:3001/<slug>.md   # the menu as Markdown for AI agents (D-097)
 
 # Landing site (apps/landing, static; D-059, D-060)
 node --test apps/landing/test/*.test.mjs   # HPP calculator math, guide page counts, pages/sitemap/Caddyfile in step

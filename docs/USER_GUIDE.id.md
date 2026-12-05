@@ -186,7 +186,11 @@ Di **Tampilan**, pilih satu dari tiga gaya, lalu tekan **Simpan**:
 
 **Warna toko** dipakai untuk tombol dan judul (format `#RRGGBB`, misalnya `#6b4f3a`). Warna apa pun aman: kalau terlalu terang, ZuruPOS menggelapkannya sedikit supaya tulisan tetap mudah dibaca.
 
-Di laptop, **pratinjau** seukuran HP ada di samping formulir. Di HP, tekan **Pratinjau** di atas halaman. Pratinjau langsung berubah saat Anda memilih gaya atau warna, sebelum disimpan.
+**Warna latar** dan **Warna tulisan** mengganti warna bawaan gaya yang dipilih. Kosongkan (atau tekan **Pakai bawaan template**) untuk kembali ke warna gaya. Latar gelap otomatis memakai tulisan terang. Kalau warna tulisan yang dipilih sulit dibaca di atas latarnya, halaman memakai warna yang sedikit lebih terang atau gelap, dan formulir memberi tahu warna mana yang dipakai.
+
+**Animasi saat dibuka** mengatur cara isi menu muncul: **Tanpa animasi**, **Muncul perlahan**, **Naik** atau **Berurutan** (menu muncul satu per satu). Nama toko dan bagian paling atas selalu langsung tampil. Tekan **Putar ulang** untuk melihat animasinya lagi di pratinjau. Pengunjung yang mengatur HP-nya untuk mengurangi gerakan tidak melihat animasi.
+
+Di laptop, **pratinjau** seukuran HP ada di samping formulir. Di HP, tekan **Pratinjau** di atas halaman. Pratinjau langsung berubah saat Anda memilih gaya, warna atau animasi, sebelum disimpan.
 
 ### Profil, jam buka dan galeri
 
