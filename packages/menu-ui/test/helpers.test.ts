@@ -129,4 +129,42 @@ describe('menuSeo', () => {
     expect(plain).toMatchObject({ image: null, imageWidth: null, imageAlt: null })
     expect(plain.jsonLd).not.toHaveProperty('logo')
   })
+
+  it('JSON-LD lists modifiers as add-on sections with their extra price (D-098)', () => {
+    const seo = menuSeo(sampleMenu(), url, 'id')
+    const menu = seo.jsonLd['hasMenu'] as {
+      hasMenuSection: { hasMenuItem: { name: string; menuAddOn?: unknown }[] }[]
+    }
+    const items = menu.hasMenuSection.flatMap((s) => s.hasMenuItem)
+    expect(items.find((i) => i.name === 'Latte')?.menuAddOn).toEqual([
+      {
+        '@type': 'MenuSection',
+        name: 'Ukuran',
+        hasMenuItem: [
+          {
+            '@type': 'MenuItem',
+            name: 'Regular',
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
+          },
+          {
+            '@type': 'MenuItem',
+            name: 'Large',
+            offers: { '@type': 'Offer', price: '5000', priceCurrency: 'IDR' },
+          },
+        ],
+      },
+      {
+        '@type': 'MenuSection',
+        name: 'Susu',
+        hasMenuItem: [
+          {
+            '@type': 'MenuItem',
+            name: 'Oat <milk>',
+            offers: { '@type': 'Offer', price: '6000', priceCurrency: 'IDR' },
+          },
+        ],
+      },
+    ])
+    expect(items.find((i) => i.name === 'Mocha')).not.toHaveProperty('menuAddOn')
+  })
 })

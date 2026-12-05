@@ -23,6 +23,7 @@ describe('menuMarkdown', () => {
       '## Rekomendasi',
       '## Kopi',
       '- Kopi Susu Gula Aren: Rp 25.000 (Rekomendasi)',
+      '- Latte: Rp 28.000\n  - Ukuran: Regular, Large (+Rp 5.000)\n  - Susu: Oat \\<milk\\> (+Rp 6.000)',
       '- Mocha: Rp 30.000 (Habis)',
       '## Makanan',
       'Harga belum termasuk PB1 dan biaya layanan.',

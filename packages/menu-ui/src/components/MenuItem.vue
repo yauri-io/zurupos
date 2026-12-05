@@ -1,14 +1,22 @@
 <script setup lang="ts">
 // One item: name, price, Habis, recommended badge, photo when there is one.
-// Without a photo the card simply has no photo slot (SPEC §12.7).
-import { onMounted, ref } from 'vue'
+// Without a photo the card simply has no photo slot (SPEC §12.7). An item with
+// modifiers (D-098) gets a "Lihat pilihan" button over the whole card that
+// opens a bottom sheet with its options and extra prices: a native popover, so
+// it works before hydration, and the sheet's text is in the page for search
+// engines. The sheet is rendered once per item (`sheet`); the Rekomendasi copy
+// of the card opens the same one.
+import { computed, onMounted, ref } from 'vue'
 import { formatIdr } from '../format'
 import { translate, type Locale } from '../i18n'
 import { srcset } from '../images'
 import type { PublicItem } from '../types'
 import RecommendedIcon from './RecommendedIcon.vue'
 
-const props = defineProps<{ item: PublicItem; locale: Locale; badge: boolean; eager?: boolean }>()
+const props = withDefaults(
+  defineProps<{ item: PublicItem; locale: Locale; badge: boolean; sheet?: boolean; eager?: boolean }>(),
+  { sheet: false, eager: false },
+)
 const broken = ref(false)
 const img = ref<HTMLImageElement | null>(null)
 // A missing object (e.g. after restoring an old dump) counts as no photo. An
@@ -17,12 +25,19 @@ onMounted(() => {
   if (img.value?.complete && img.value.naturalWidth === 0) broken.value = true
 })
 const t = (key: Parameters<typeof translate>[1]) => translate(props.locale, key)
+const hasOptions = computed(() => props.item.modifiers.length > 0)
+const sheetId = computed(() => `zm-m-${props.item.id}`)
+const groupNames = computed(() => props.item.modifiers.map((g) => g.name).join(' · '))
 </script>
 
 <template>
   <article
     class="zm-item"
-    :class="{ 'zm-item--out': item.sold_out, 'zm-item--photo': item.photo && !broken }"
+    :class="{
+      'zm-item--out': item.sold_out,
+      'zm-item--photo': item.photo && !broken,
+      'zm-item--options': hasOptions,
+    }"
   >
     <img
       v-if="item.photo && !broken"
@@ -56,6 +71,66 @@ const t = (key: Parameters<typeof translate>[1]) => translate(props.locale, key)
           ><RecommendedIcon
         /></span>
       </p>
+      <button
+        v-if="hasOptions"
+        type="button"
+        class="zm-item-more"
+        :popovertarget="sheetId"
+        data-testid="menu-item-options"
+      >
+        <span class="zm-more-label">{{ t('see_options') }}</span>
+        <span class="zm-more-groups">{{ groupNames }}</span>
+        <span class="zm-more-chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
+    <div
+      v-if="hasOptions && sheet"
+      :id="sheetId"
+      popover="auto"
+      class="zm-sheet"
+      role="dialog"
+      :aria-labelledby="`${sheetId}-title`"
+      data-testid="menu-item-sheet"
+    >
+      <div class="zm-sheet-head">
+        <div>
+          <h3 :id="`${sheetId}-title`" class="zm-sheet-title">{{ item.name }}</h3>
+          <data class="zm-price" :value="item.price">{{ formatIdr(item.price) }}</data>
+        </div>
+        <button
+          type="button"
+          class="zm-sheet-close"
+          :popovertarget="sheetId"
+          popovertargetaction="hide"
+          :aria-label="t('close')"
+          :title="t('close')"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <section v-for="g in item.modifiers" :key="g.name" class="zm-sheet-group">
+        <h4 class="zm-sheet-group-name">{{ g.name }}</h4>
+        <ul>
+          <li v-for="o in g.options" :key="o.name" class="zm-sheet-option">
+            <span>{{ o.name }}</span>
+            <data v-if="o.price_delta > 0" class="zm-price" :value="o.price_delta"
+              >+{{ formatIdr(o.price_delta) }}</data
+            >
+          </li>
+        </ul>
+      </section>
     </div>
   </article>
 </template>

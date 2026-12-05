@@ -184,6 +184,7 @@ describe('MenuPage', () => {
     // Inside the dashboard the preview must not add a second <main>.
     expect((await render(sampleMenu(), 'id', true)).startsWith('<div')).toBe(true)
   })
+
   it('recommended items get a thumbs-up badge named for screen readers and agents', async () => {
     for (const [locale, name] of [
       ['id', 'Rekomendasi'],
@@ -200,5 +201,38 @@ describe('MenuPage', () => {
       expect(html).not.toContain('★')
       expect(html).toContain('<path d="M7 10v12">')
     }
+  })
+
+  it('modifiers (D-098): "Lihat pilihan" opens one bottom sheet per item with extra prices', async () => {
+    const html = await render(sampleMenu())
+    // The Latte's button, in its category only (it isn't recommended).
+    const buttons = html.match(/<button type="button" class="zm-item-more"[^>]*>/g) ?? []
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]).toMatch(/popovertarget="zm-m-[^"]+0002"/)
+    expect(html).toContain('<span class="zm-more-label">Lihat pilihan</span>')
+    expect(html).toContain('<span class="zm-more-groups">Ukuran · Susu</span>')
+    const sheets = html.match(/<div id="zm-m-[^"]+" popover="auto" class="zm-sheet" role="dialog"/g) ?? []
+    expect(sheets).toHaveLength(1)
+    expect(html).toContain('<h4 class="zm-sheet-group-name">Ukuran</h4>')
+    expect(html).toContain('<span>Large</span><data class="zm-price" value="5000">+Rp 5.000</data>')
+    // A free option shows no price; owner text is escaped.
+    expect(html).toContain('<span>Regular</span><!----></li>')
+    expect(html).toContain('Oat &lt;milk&gt;')
+    expect(html).toContain('popovertargetaction="hide" aria-label="Tutup"')
+    expect(await render(sampleMenu(), 'en')).toContain('>See options<')
+  })
+
+  it('a recommended item with modifiers opens the same sheet from the Rekomendasi row', async () => {
+    const menu = sampleMenu()
+    const latte = menu.categories[0]?.items[1]
+    if (!latte) throw new Error('fixture')
+    latte.recommended = true
+    menu.recommended = [...menu.recommended, latte.id]
+    const html = await render(menu)
+    const targets = [...html.matchAll(/popovertarget="(zm-m-[^"]+0002)"(?! popovertargetaction)/g)].map(
+      (m) => m[1],
+    )
+    expect(targets).toHaveLength(2)
+    expect(html.match(/<div id="zm-m-[^"]+0002" popover/g)).toHaveLength(1)
   })
 })

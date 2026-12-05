@@ -81,6 +81,20 @@ export const menuSeo = (menu: PublicMenu, canonicalUrl: string, locale: Locale):
           '@type': 'MenuItem',
           name: i.name,
           ...(i.photo ? { image: i.photo.url_large } : {}),
+          // Modifiers as add-on sections with their extra price (D-098).
+          ...(i.modifiers.length
+            ? {
+                menuAddOn: i.modifiers.map((g) => ({
+                  '@type': 'MenuSection',
+                  name: g.name,
+                  hasMenuItem: g.options.map((o) => ({
+                    '@type': 'MenuItem',
+                    name: o.name,
+                    offers: { '@type': 'Offer', price: String(o.price_delta), priceCurrency: 'IDR' },
+                  })),
+                })),
+              }
+            : {}),
           offers: {
             '@type': 'Offer',
             price: String(i.price),

@@ -92,7 +92,11 @@ const scrollTo = (id: string) => {
     :is="preview ? 'div' : 'main'"
     ref="root"
     class="zm"
-    :class="[`zm--${template}`, animation ? `zm--anim zm--anim-${animation}` : null]"
+    :class="[
+      `zm--${template}`,
+      animation ? `zm--anim zm--anim-${animation}` : null,
+      { 'zm--preview': preview },
+    ]"
     :style="style"
     :lang="locale"
   >
@@ -219,7 +223,7 @@ const scrollTo = (id: string) => {
         <h2 :id="`zm-h-${c.id}`" class="zm-h2">{{ c.name }}</h2>
         <ul class="zm-items">
           <li v-for="(item, j) in c.items" :key="item.id" :style="nth(j)" data-testid="menu-item">
-            <MenuItem :item="item" :locale="locale" :badge="true" />
+            <MenuItem :item="item" :locale="locale" :badge="true" sheet />
           </li>
         </ul>
       </section>
@@ -465,6 +469,7 @@ const scrollTo = (id: string) => {
 
 /* Item */
 .zm-item {
+  position: relative;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -532,6 +537,169 @@ const scrollTo = (id: string) => {
 }
 .zm-item--out .zm-price {
   text-decoration: line-through;
+}
+
+/* Items with modifiers (D-098): the button covers the whole card, and opens
+   a bottom sheet (a native popover in the top layer; it still inherits the
+   page's tokens because it stays inside .zm in the DOM). */
+.zm .zm-item-more {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zm-accent-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.zm .zm-item-more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.zm .zm-item-more:focus-visible {
+  outline: none;
+}
+.zm .zm-item-more:focus-visible::after {
+  outline: 2px solid var(--zm-accent-text);
+  outline-offset: 2px;
+}
+.zm-more-label {
+  flex: none;
+  font-weight: 600;
+}
+.zm-more-groups {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--zm-muted);
+}
+.zm-more-chevron {
+  flex: none;
+  font-weight: 700;
+}
+/* Hidden until opened, also where popover isn't supported. */
+.zm .zm-sheet {
+  display: none;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  max-height: min(80vh, 640px);
+  margin: 0 auto;
+  padding: 0 20px 24px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--zm-bg);
+  color: var(--zm-text);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: 0.25s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+/* Not nested, so browsers without CSS nesting still open the sheet. */
+.zm .zm-sheet:popover-open {
+  display: block;
+  opacity: 1;
+}
+@starting-style {
+  .zm .zm-sheet:popover-open {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .zm .zm-sheet:popover-open {
+      translate: 0 40px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zm .zm-sheet {
+    transition-duration: 0.1s;
+  }
+}
+.zm .zm-sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.25s;
+  transition-behavior: allow-discrete;
+}
+.zm .zm-sheet:popover-open::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@starting-style {
+  .zm .zm-sheet:popover-open::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+.zm--preview .zm-sheet {
+  max-width: 359px;
+}
+.zm-sheet-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0 12px;
+  background: var(--zm-bg);
+  border-bottom: 1px solid var(--zm-line);
+}
+.zm-sheet-title {
+  font-family: var(--zm-heading-font);
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.zm .zm-sheet-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px -4px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--zm-surface);
+  color: var(--zm-text);
+  box-shadow: inset 0 0 0 1px var(--zm-line);
+  cursor: pointer;
+}
+.zm .zm-sheet-close:focus-visible {
+  outline: 2px solid var(--zm-accent-text);
+  outline-offset: 2px;
+}
+.zm-sheet-group {
+  margin-top: 16px;
+}
+.zm-sheet-group-name {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.zm-sheet-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--zm-line);
+}
+.zm-sheet-option:last-child {
+  border-bottom: 0;
 }
 
 .zm-gallery {

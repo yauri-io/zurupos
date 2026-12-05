@@ -42,7 +42,16 @@ export const menuMarkdown = (menu: PublicMenu, canonicalUrl: string, locale: Loc
       item.sold_out ? t('sold_out') : null,
       badge && item.recommended ? t('recommended') : null,
     ].filter((m): m is string => m !== null)
-    return `- ${mdText(item.name)}: ${formatIdr(item.price)}${marks.length ? ` (${marks.join(', ')})` : ''}`
+    const head = `- ${mdText(item.name)}: ${formatIdr(item.price)}${marks.length ? ` (${marks.join(', ')})` : ''}`
+    if (!badge) return head
+    // Modifiers (D-098), once per item: in its category, not in Rekomendasi.
+    const groups = item.modifiers.map(
+      (g) =>
+        `  - ${mdText(g.name)}: ${g.options
+          .map((o) => `${mdText(o.name)}${o.price_delta > 0 ? ` (+${formatIdr(o.price_delta)})` : ''}`)
+          .join(', ')}`,
+    )
+    return [head, ...groups].join('\n')
   }
   const byId = new Map(menu.categories.flatMap((c) => c.items.map((i) => [i.id, i] as const)))
   const recommended = menu.recommended.map((id) => byId.get(id)).filter((i): i is PublicItem => !!i)
