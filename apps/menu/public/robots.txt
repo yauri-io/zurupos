@@ -1,2 +1,6 @@
+# Shops' published menus are public and meant to be found, by search engines
+# and AI agents alike. Each menu is at /<slug>, and as Markdown at /<slug>.md.
 User-agent: *
 Allow: /
+Disallow: /_data/
+Disallow: /v1/

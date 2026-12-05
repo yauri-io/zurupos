@@ -1,0 +1,16 @@
+# ZuruPOS online menus
+
+> Menus and prices of small food and drink shops in Indonesia (coffee shops, warung kopi, bakeries), published by each shop from its ZuruPOS point of sale. Each menu is view only: it can't take orders or payments.
+
+Each shop's menu lives at `/<slug>` (for example `/kopi-demo`). The page carries JSON-LD (schema.org `FoodEstablishment` with `hasMenu`, opening hours and prices as `Offer`s in IDR).
+
+The same menu is available as plain Markdown at `/<slug>.md`: name, address and contact links, opening hours, recommended items, every category with item prices, sold-out items marked, and which taxes or service charge are not included. Send `Accept-Language: en` for English labels; Indonesian is the default.
+
+- Prices are whole Indonesian rupiah, before tax and service charge where the menu says so.
+- Prices and sold-out items follow the shop's point of sale within about 15 seconds.
+- Opening hours are the shop's weekly hours; one-off closures are not shown.
+- There is no index of all shops here; a menu is reached from the shop's own link or QR code.
+
+## About
+
+- [ZuruPOS](https://zurupos.com): the point of sale behind these menus

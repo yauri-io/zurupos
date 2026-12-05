@@ -29,8 +29,12 @@ if (result.kind === 'moved') {
 }
 const menu = result.kind === 'menu' ? result.menu : null
 
-// Always ask again: the page follows the POS (prices, Habis) within ~15 s.
-if (import.meta.server) useResponseHeader('cache-control').value = 'no-cache'
+// Always ask again: the page follows the POS (prices, Habis) within ~15 s. The
+// language follows Accept-Language, so caches must keep one copy per language.
+if (import.meta.server) {
+  useResponseHeader('cache-control').value = 'no-cache'
+  useResponseHeader('vary').value = 'Accept-Language'
+}
 
 // One view per page load (O3, D-083): a beacon after load, `qr` when the URL
 // came from the QR code. The dashboard preview renders MenuPage directly, not
@@ -57,20 +61,38 @@ if (menu) {
   useHead({
     htmlAttrs: { lang: locale.value },
     title: seo.title,
-    link: [{ rel: 'canonical', href: canonical }],
+    link: [
+      { rel: 'canonical', href: canonical },
+      // The same menu as Markdown, for AI agents (D-097).
+      { rel: 'alternate', type: 'text/markdown', href: `/${slug}.md` },
+    ],
     meta: [
       { name: 'description', content: seo.description },
+      { name: 'robots', content: 'index, follow, max-image-preview:large' },
       { property: 'og:type', content: 'website' },
       { property: 'og:url', content: canonical },
       { property: 'og:title', content: seo.title },
       { property: 'og:description', content: seo.description },
       { property: 'og:site_name', content: menu.shop.name },
       { property: 'og:locale', content: locale.value === 'en' ? 'en_US' : 'id_ID' },
-      ...(seo.image ? [{ property: 'og:image', content: seo.image }] : []),
+      ...(seo.image
+        ? [
+            { property: 'og:image', content: seo.image },
+            { property: 'og:image:type', content: 'image/webp' },
+            { property: 'og:image:width', content: String(seo.imageWidth) },
+            { property: 'og:image:height', content: String(seo.imageHeight) },
+            { property: 'og:image:alt', content: seo.imageAlt ?? menu.shop.name },
+          ]
+        : []),
       { name: 'twitter:card', content: seo.twitterCard },
       { name: 'twitter:title', content: seo.title },
       { name: 'twitter:description', content: seo.description },
-      ...(seo.image ? [{ name: 'twitter:image', content: seo.image }] : []),
+      ...(seo.image
+        ? [
+            { name: 'twitter:image', content: seo.image },
+            { name: 'twitter:image:alt', content: seo.imageAlt ?? menu.shop.name },
+          ]
+        : []),
       { name: 'theme-color', content: menu.shop.accent_color },
     ],
     script: [{ type: 'application/ld+json', innerHTML: jsonLdString(seo.jsonLd) }],
