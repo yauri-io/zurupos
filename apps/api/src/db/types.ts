@@ -149,16 +149,19 @@ export interface MenuHours {
 
 export interface MenuProfiles {
   accent_color: Generated<string>
+  background_color: string | null
   cover_media_id: string | null
   created_at: Generated<Timestamp>
   description: string | null
   instagram: string | null
   is_published: Generated<boolean>
+  load_animation: Generated<string>
   logo_media_id: string | null
   maps_url: string | null
   published_at: Timestamp | null
   template: Generated<string>
   tenant_id: string
+  text_color: string | null
   updated_at: Generated<Timestamp>
   whatsapp: string | null
 }
