@@ -108,6 +108,16 @@ test('publish in the dashboard, then the public page in every template', async (
   await api(page, 'PATCH', `/items/${secret.id}`, { show_online: false })
   for (const id of [kopiSusu.id, croissant.id])
     await api(page, 'PATCH', `/items/${id}`, { is_recommended: true })
+  // Modifiers on the Latte (D-098): shown in a bottom sheet with extra prices.
+  const ukuran = await api(page, 'POST', '/modifier-groups', { name: 'Ukuran', selection: 'single' })
+  await api(page, 'POST', '/modifier-options', { group_id: ukuran.id, name: 'Regular', sort: 1 })
+  await api(page, 'POST', '/modifier-options', {
+    group_id: ukuran.id,
+    name: 'Large',
+    sort: 2,
+    price_delta: 5000,
+  })
+  await api(page, 'PUT', `/items/${latte.id}/modifier-groups`, { group_ids: [ukuran.id] })
   const today = jakartaWeekday()
   await api(page, 'PUT', '/online-menu/hours', {
     hours: [1, 2, 3, 4, 5, 6, 7].map((weekday) =>
@@ -178,11 +188,15 @@ test('publish in the dashboard, then the public page in every template', async (
       await expect(rec).toContainText('Croissant')
       const items = pub.getByTestId('menu-item')
       await expect(items).toHaveText([
-        /Kopi Susu Gula Aren\s*Rp 25\.000.*Rekomendasi/,
-        /Latte\s*Rp 28\.000/,
+        /Kopi Susu Gula Aren\s*Rp 25\.000/,
+        /Latte\s*Rp 28\.000\s*Lihat pilihan\s*Ukuran/,
         /Mocha\s*Rp 30\.000\s*Habis/,
-        /Croissant\s*Rp 22\.000.*Rekomendasi/,
+        /Croissant\s*Rp 22\.000/,
       ])
+      // Recommended: a thumbs-up badge named "Rekomendasi" (no text of its own).
+      for (const i of [0, 3])
+        await expect(items.nth(i).getByRole('img', { name: 'Rekomendasi' })).toBeVisible()
+      await expect(items.nth(1).getByRole('img', { name: 'Rekomendasi' })).toHaveCount(0)
       await expect(pub.locator('body')).not.toContainText('Menu Karyawan')
       await expect(pub.getByTestId('menu-price-note')).toHaveText('Harga belum termasuk PB1.')
       await expect(items.locator('img')).toHaveCount(withPhotos ? 4 : 0)
@@ -203,6 +217,27 @@ test('publish in the dashboard, then the public page in every template', async (
     await api(page, 'PATCH', '/online-menu', { template })
     await checkPage(template, false)
   }
+
+  // "Lihat pilihan" opens the Latte's options in a bottom sheet; Escape closes it.
+  const sheet = pub.getByRole('dialog', { name: 'Latte' })
+  await expect(sheet).toBeHidden()
+  await pub
+    .getByTestId('menu-item')
+    .nth(1)
+    .getByRole('button', { name: /Lihat pilihan/ })
+    .click()
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: 'Ukuran' })).toBeVisible()
+  await expect(sheet.getByRole('listitem')).toHaveText([/^Regular$/, /^Large\s*\+Rp 5\.000$/])
+  await pub.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await pub
+    .getByTestId('menu-item')
+    .nth(1)
+    .getByRole('button', { name: /Lihat pilihan/ })
+    .click()
+  await sheet.getByRole('button', { name: 'Tutup' }).click()
+  await expect(sheet).toBeHidden()
 
   // Head: canonical, Open Graph and valid JSON-LD.
   const head = await pub.evaluate(() => ({
