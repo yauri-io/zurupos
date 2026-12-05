@@ -4508,6 +4508,13 @@ export interface paths {
                     width: number
                     height: number
                   } | null
+                  modifiers: {
+                    name: string
+                    options: {
+                      name: string
+                      price_delta: number
+                    }[]
+                  }[]
                 }[]
               }[]
               gallery: {
@@ -5520,6 +5527,13 @@ export interface paths {
                         width: number
                         height: number
                       } | null
+                      modifiers: {
+                        name: string
+                        options: {
+                          name: string
+                          price_delta: number
+                        }[]
+                      }[]
                     }[]
                   }[]
                   gallery: {

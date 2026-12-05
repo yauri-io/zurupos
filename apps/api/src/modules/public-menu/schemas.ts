@@ -37,6 +37,13 @@ export const PublicShop = Closed({
   price_note: Nullable(Closed({ tax_name: Nullable(Type.String()), service_charge: Type.Boolean() })),
 })
 
+// D-098: the item's modifier groups as a customer sees them: names and extra
+// prices only (no effects, recipes, defaults or selection rules).
+export const PublicModifierGroup = Closed({
+  name: Type.String(),
+  options: Type.Array(Closed({ name: Type.String(), price_delta: Type.Integer() })),
+})
+
 export const PublicItem = Closed({
   id: Uuid,
   name: Type.String(),
@@ -45,6 +52,7 @@ export const PublicItem = Closed({
   sold_out: Type.Boolean(),
   recommended: Type.Boolean(),
   photo: Nullable(PublicImg),
+  modifiers: Type.Array(PublicModifierGroup),
 })
 
 export const PublicMenu = Closed({

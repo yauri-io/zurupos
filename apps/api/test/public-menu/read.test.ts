@@ -9,7 +9,7 @@ import { createLimiters } from '../../src/http/rate-limit.js'
 import { createTestApp, expectStatus, type TestApp } from '../support/app.js'
 import { solidImage } from '../support/images.js'
 import { upload } from '../support/media.js'
-import { api, createCategory, createItem } from '../support/menu.js'
+import { api, attachGroups, createCategory, createGroup, createItem, createOption } from '../support/menu.js'
 import { appPool, inTx } from '../support/pg.js'
 import { roleShop, type RoleShop } from '../support/roles.js'
 
@@ -28,6 +28,7 @@ type Item = {
   sold_out: boolean
   recommended: boolean
   photo: Img | null
+  modifiers: { name: string; options: { name: string; price_delta: number }[] }[]
 }
 type Menu = {
   kind: 'menu'
@@ -77,6 +78,24 @@ const buildMenu = async (s: RoleShop, slug: string, label: string) => {
   }
   await upload(t.app, o, 'PUT', `/v1/items/${latte.id}/photo`, await solidImage(900, 600))
   await upload(t.app, o, 'POST', '/v1/online-menu/gallery', await solidImage(800, 800))
+  // Modifiers on the Latte (D-098): two shown groups in attach order; an
+  // inactive and an archived option, an archived group and a group with no
+  // active option never show. The Croissant has none.
+  const ukuran = await createGroup(t.app, o, `${label} Ukuran`)
+  await createOption(t.app, o, ukuran.id, `${label} Regular`, { sort: 1 })
+  await createOption(t.app, o, ukuran.id, `${label} Large`, { sort: 2, price_delta: 5000 })
+  await createOption(t.app, o, ukuran.id, `${label} Kecil`, { sort: 3, is_active: false })
+  const gone = await createOption(t.app, o, ukuran.id, `${label} Jumbo`, { sort: 4, price_delta: 9000 })
+  const tambahan = await createGroup(t.app, o, `${label} Tambahan`, { selection: 'multiple', max_select: 2 })
+  await createOption(t.app, o, tambahan.id, `${label} Extra shot`, { price_delta: 6000 })
+  const lama = await createGroup(t.app, o, `${label} Lama`)
+  await createOption(t.app, o, lama.id, `${label} Lama 1`)
+  const kosong = await createGroup(t.app, o, `${label} Kosong`)
+  await createOption(t.app, o, kosong.id, `${label} Mati`, { is_active: false })
+  await attachGroups(t.app, o, latte.id, [kosong.id, ukuran.id, lama.id, tambahan.id])
+  await api(t.app, o, 'DELETE', `/v1/modifier-options/${gone.id}`)
+  await api(t.app, o, 'DELETE', `/v1/modifier-groups/${lama.id}`)
+
   await api(t.app, o, 'PATCH', '/v1/settings', {
     address: `${label} Jl. Braga 12`,
     tax_enabled: true,
@@ -170,7 +189,19 @@ describe('GET /v1/public/menus/:slug', () => {
     for (const c of m.categories) {
       expect(Object.keys(c).sort()).toEqual(['id', 'items', 'name'])
       for (const i of c.items) {
-        expect(Object.keys(i).sort()).toEqual(['id', 'name', 'photo', 'price', 'recommended', 'sold_out'])
+        expect(Object.keys(i).sort()).toEqual([
+          'id',
+          'modifiers',
+          'name',
+          'photo',
+          'price',
+          'recommended',
+          'sold_out',
+        ])
+        for (const g of i.modifiers) {
+          expect(Object.keys(g).sort()).toEqual(['name', 'options'])
+          for (const opt of g.options) expect(Object.keys(opt).sort()).toEqual(['name', 'price_delta'])
+        }
       }
     }
     for (const g of m.gallery)
@@ -243,13 +274,39 @@ describe('GET /v1/public/menus/:slug', () => {
     expect(body).not.toContain(a.tenantId)
   })
 
-  it('no costs, recipes, stock, modifiers or staff fields anywhere', async () => {
+  it('modifiers (D-098): only shown groups and active options, names and extra prices', async () => {
+    const m = await menuOf(slugs.a)
+    const items = m.categories.flatMap((c) => c.items)
+    const latte = items.find((i) => i.name === 'ZZA Latte')
+    expect(latte?.modifiers).toEqual([
+      {
+        name: 'ZZA Ukuran',
+        options: [
+          { name: 'ZZA Regular', price_delta: 0 },
+          { name: 'ZZA Large', price_delta: 5000 },
+        ],
+      },
+      { name: 'ZZA Tambahan', options: [{ name: 'ZZA Extra shot', price_delta: 6000 }] },
+    ])
+    for (const i of items) if (i.name !== 'ZZA Latte') expect(i.modifiers).toEqual([])
+    const body = JSON.stringify(m)
+    for (const hidden of ['ZZA Kecil', 'ZZA Jumbo', 'ZZA Lama', 'ZZA Kosong', 'ZZA Mati', 'ZZB']) {
+      expect(body).not.toContain(hidden)
+    }
+  })
+
+  it('no costs, recipes, stock, effects or staff fields anywhere', async () => {
     const body = (await get(slugs.a)).body
     for (const word of [
       'cost',
       'stock',
       'recipe',
-      'modifier',
+      'effect',
+      'ingredient',
+      'is_default',
+      'selection',
+      'min_select',
+      'max_select',
       'pin',
       'email',
       'tenant',

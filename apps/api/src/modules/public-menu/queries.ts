@@ -76,6 +76,41 @@ export const items = (trx: Tx, tenantId: string) =>
     .orderBy('id')
     .execute()
 
+// Modifier options of the listed items (D-098): groups linked to the item and
+// not archived, options active and not archived; names and price deltas only.
+// In the item's group order, then option order.
+export const itemModifiers = async (trx: Tx, tenantId: string, itemIds: readonly string[]) =>
+  itemIds.length === 0
+    ? []
+    : trx
+        .selectFrom('item_modifier_groups as img')
+        .innerJoin('modifier_groups as g', (j) =>
+          j.onRef('g.tenant_id', '=', 'img.tenant_id').onRef('g.id', '=', 'img.group_id'),
+        )
+        .innerJoin('modifier_options as o', (j) =>
+          j.onRef('o.tenant_id', '=', 'g.tenant_id').onRef('o.group_id', '=', 'g.id'),
+        )
+        .select([
+          'img.item_id',
+          'g.id as group_id',
+          'g.name as group_name',
+          'o.name as option_name',
+          'o.price_delta',
+        ])
+        .where('img.tenant_id', '=', tenantId)
+        .where('img.item_id', 'in', itemIds)
+        .where('g.archived_at', 'is', null)
+        .where('o.is_active', '=', true)
+        .where('o.archived_at', 'is', null)
+        .orderBy('img.item_id')
+        .orderBy('img.sort')
+        .orderBy('g.name')
+        .orderBy('g.id')
+        .orderBy('o.sort')
+        .orderBy('o.name')
+        .orderBy('o.id')
+        .execute()
+
 export type PublicMediaRow = {
   id: string
   storage_key: string

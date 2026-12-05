@@ -20,6 +20,7 @@ const item = (id: string, name: string, price: number, extra: Partial<PublicItem
   sold_out: false,
   recommended: false,
   photo: null,
+  modifiers: [],
   ...extra,
 })
 
@@ -29,7 +30,19 @@ export const sampleMenu = (
 ): PublicMenu => {
   const photo = (k: string) => (opts.photos ? img(k, 480, 1200) : null)
   const kopiSusu = item('1', 'Kopi Susu Gula Aren', 25000, { recommended: true, photo: photo('a1') })
-  const latte = item('2', 'Latte', 28000, { photo: photo('a2') })
+  const latte = item('2', 'Latte', 28000, {
+    photo: photo('a2'),
+    modifiers: [
+      {
+        name: 'Ukuran',
+        options: [
+          { name: 'Regular', price_delta: 0 },
+          { name: 'Large', price_delta: 5000 },
+        ],
+      },
+      { name: 'Susu', options: [{ name: 'Oat <milk>', price_delta: 6000 }] },
+    ],
+  })
   const mocha = item('3', 'Mocha', 30000, { sold_out: true, photo: photo('a3') })
   const croissant = item('4', 'Croissant', 22000, { recommended: true, photo: photo('a4') })
   return {

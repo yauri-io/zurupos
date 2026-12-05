@@ -10342,7 +10342,15 @@
                             "type": "array",
                             "items": {
                               "type": "object",
-                              "required": ["id", "name", "price", "sold_out", "recommended", "photo"],
+                              "required": [
+                                "id",
+                                "name",
+                                "price",
+                                "sold_out",
+                                "recommended",
+                                "photo",
+                                "modifiers"
+                              ],
                               "properties": {
                                 "id": {
                                   "type": "string",
@@ -10385,6 +10393,35 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "modifiers": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": ["name", "options"],
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "options": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": ["name", "price_delta"],
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "price_delta": {
+                                              "type": "integer"
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "additionalProperties": false
@@ -13627,7 +13664,15 @@
                                 "type": "array",
                                 "items": {
                                   "type": "object",
-                                  "required": ["id", "name", "price", "sold_out", "recommended", "photo"],
+                                  "required": [
+                                    "id",
+                                    "name",
+                                    "price",
+                                    "sold_out",
+                                    "recommended",
+                                    "photo",
+                                    "modifiers"
+                                  ],
                                   "properties": {
                                     "id": {
                                       "type": "string",
@@ -13670,6 +13715,35 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "modifiers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": ["name", "options"],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "options": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": ["name", "price_delta"],
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "price_delta": {
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
                                     }
                                   },
                                   "additionalProperties": false

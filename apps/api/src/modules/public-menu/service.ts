@@ -25,6 +25,27 @@ const SLUG_RE = new RegExp(SLUG_PATTERN)
 // The preview may show unsaved look choices (§12.7).
 export type LookOverrides = { template?: Template | undefined; accent_color?: string | undefined }
 
+type ModifierRow = Awaited<ReturnType<typeof q.itemModifiers>>[number]
+type PublicGroup = { name: string; options: { name: string; price_delta: number }[] }
+
+// Rows (already in order) → per item, its groups with their options. A group
+// with no active option has no rows, so it never shows (D-098).
+const groupModifiers = (rows: readonly ModifierRow[]): Map<string, PublicGroup[]> => {
+  const byItem = new Map<string, PublicGroup[]>()
+  const byGroup = new Map<string, PublicGroup>()
+  for (const r of rows) {
+    const key = `${r.item_id}:${r.group_id}`
+    let group = byGroup.get(key)
+    if (!group) {
+      group = { name: r.group_name, options: [] }
+      byGroup.set(key, group)
+      byItem.set(r.item_id, [...(byItem.get(r.item_id) ?? []), group])
+    }
+    group.options.push({ name: r.option_name, price_delta: money(r.price_delta) })
+  }
+  return byItem
+}
+
 export const buildMenu = async (
   trx: Tx,
   tenantId: string,
@@ -41,8 +62,17 @@ export const buildMenu = async (
   const mediaIds = [shop.logo_media_id, shop.cover_media_id, ...items.map((i) => i.photo_media_id)].filter(
     (id): id is string => id !== null,
   )
-  const media = new Map((await q.media(trx, tenantId, mediaIds)).map((m) => [m.id, m]))
+  const [mediaRows, modifierRows] = await Promise.all([
+    q.media(trx, tenantId, mediaIds),
+    q.itemModifiers(
+      trx,
+      tenantId,
+      items.map((i) => i.id),
+    ),
+  ])
+  const media = new Map(mediaRows.map((m) => [m.id, m]))
   const img = (id: string | null) => presentImg(store, id === null ? null : (media.get(id) ?? null))
+  const modifiers = groupModifiers(modifierRows)
 
   const listed = categories
     .map((c) => ({
@@ -57,6 +87,7 @@ export const buildMenu = async (
           sold_out: !i.is_available,
           recommended: i.is_recommended,
           photo: img(i.photo_media_id),
+          modifiers: modifiers.get(i.id) ?? [],
         })),
     }))
     .filter((c) => c.items.length > 0)
