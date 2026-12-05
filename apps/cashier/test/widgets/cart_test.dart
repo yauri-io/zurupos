@@ -1,10 +1,13 @@
 // SPEC §16 M4: widget tests for the cart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zurupos_cashier/ui/widgets/controls.dart';
 
 import '../support/fake_api.dart';
 import '../support/harness.dart';
 import '../support/menu.dart';
+
+Finder _tileQty() => find.byKey(const Key('item-qty-americano'));
 
 String _total(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('cart-total'))).data!;
 
@@ -18,12 +21,16 @@ Future<Harness> _signedIn(WidgetTester tester, {FakeApi? api, Size size = const 
 void main() {
   testWidgets('an item without modifiers goes straight in; tapping again bumps qty', (tester) async {
     final h = await _signedIn(tester);
+    expect(find.byKey(const Key('item-qty-americano')), findsNothing);
     await tester.tap(find.byKey(const Key('item-americano')));
     await tester.pumpAndSettle();
     expect(_total(tester), 'Rp 22.000'); // 20 000 + PB1 10%
+    expect(_tileQty(), findsOneWidget);
+    expect(find.descendant(of: _tileQty(), matching: find.text('1')), findsOneWidget);
     await tester.tap(find.byKey(const Key('item-americano')));
     await tester.pumpAndSettle();
-    expect(find.text('2'), findsOneWidget);
+    expect(find.descendant(of: find.byType(QtyStepper), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: _tileQty(), matching: find.text('2')), findsOneWidget);
     expect(_total(tester), 'Rp 44.000');
     await h.dispose(tester);
   });
@@ -48,6 +55,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Large · Normal · Oat milk · Extra shot · “less ice”'), findsOneWidget);
     expect(_total(tester), 'Rp 90.200'); // 82 000 + 8 200
+    await h.dispose(tester);
+  });
+
+  testWidgets('the tile badge counts the item across lines and follows the cart', (tester) async {
+    final h = await _signedIn(tester);
+    final badge = find.byKey(const Key('item-qty-kopi-susu'));
+    await tester.tap(find.byKey(const Key('item-kopi-susu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('modifier-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-kopi-susu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('option-o-large')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('modifier-add')));
+    await tester.pumpAndSettle();
+    // Regular and Large are two lines; the tile shows both.
+    expect(find.descendant(of: badge, matching: find.text('2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('qty-plus')).first);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: badge, matching: find.text('3')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('qty-minus')).first);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('qty-minus')).first);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: badge, matching: find.text('1')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('qty-minus')).first);
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
     await h.dispose(tester);
   });
 

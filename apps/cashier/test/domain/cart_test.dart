@@ -70,6 +70,17 @@ void main() {
       expect(c.lines, hasLength(3));
     });
 
+    test('qtyOf counts one item across all its lines', () {
+      final c = const Cart()
+          .add('a', kopi, plain, qty: 2)
+          .add('b', kopi, [...plain, opt('o-shot')])
+          .add('c', croissant, const []);
+      expect(c.qtyOf('kopi-susu'), 3);
+      expect(c.qtyOf('croissant'), 1);
+      expect(c.qtyOf('americano'), 0);
+      expect(c.setQty('a', 0).qtyOf('kopi-susu'), 1);
+    });
+
     test('qty below 1 removes the line; qty is capped at 999', () {
       var c = const Cart().add('a', kopi, plain);
       c = c.setQty('a', 1200);

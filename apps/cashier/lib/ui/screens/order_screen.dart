@@ -1,6 +1,7 @@
 // SPEC §11.1 #3: item grid + cart. Tablet landscape side by side; phone portrait
 // grid with the cart as a bottom sheet behind a total bar.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -15,6 +16,7 @@ import '../../state/connection.dart';
 import '../../state/menu.dart';
 import '../common.dart';
 import '../widgets/discount_picker.dart';
+import '../widgets/bump.dart';
 import '../widgets/controls.dart';
 import 'modifier_sheet.dart';
 import 'payment_screen.dart';
@@ -106,10 +108,13 @@ class _MenuGridState extends ConsumerState<MenuGrid> {
     final cart = ref.read(cartProvider.notifier);
     if (groups.isEmpty) {
       cart.add(item, const []);
+      HapticFeedback.lightImpact().ignore();
       return;
     }
     final result = await showModifierSheet(context, item, groups);
-    if (result != null) cart.add(item, result.options, qty: result.qty, note: result.note);
+    if (result == null) return;
+    cart.add(item, result.options, qty: result.qty, note: result.note);
+    HapticFeedback.lightImpact().ignore();
   }
 
   Future<void> _toggleAvailability(MenuItem item) async {
@@ -178,6 +183,7 @@ class _MenuGridState extends ConsumerState<MenuGrid> {
             ),
             itemCount: items.length,
             itemBuilder: (context, i) => _ItemTile(
+              key: ValueKey(('tile', items[i].id)),
               item: items[i],
               onTap: () => _tap(items[i]),
               onLongPress: () => _toggleAvailability(items[i]),
@@ -189,59 +195,155 @@ class _MenuGridState extends ConsumerState<MenuGrid> {
   }
 }
 
-class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.item, required this.onTap, required this.onLongPress});
+class _ItemTile extends ConsumerStatefulWidget {
+  const _ItemTile({super.key, required this.item, required this.onTap, required this.onLongPress});
 
   final MenuItem item;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
   @override
+  ConsumerState<_ItemTile> createState() => _ItemTileState();
+}
+
+class _ItemTileState extends ConsumerState<_ItemTile> with SingleTickerProviderStateMixin {
+  /// Runs once per add: the tile pops and flashes, so a second tap "to be sure"
+  /// isn't needed.
+  late final AnimationController _added = AnimationController(vsync: this, duration: bumpDuration);
+  late final Animation<double> _scale = bumpScale(_added, 1.06);
+
+  @override
+  void initState() {
+    super.initState();
+    // Any rise in this item's count: a tap here, the modifier sheet, or + in the
+    // cart. The tile is keyed by item id, so the listener stays on one item.
+    ref.listenManual(cartProvider.select((c) => c.qtyOf(widget.item.id)), (prev, next) {
+      if (next > (prev ?? 0)) _added.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _added.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final item = widget.item;
     final soldOut = !item.isAvailable;
-    return Material(
-      key: Key('item-${item.id}'),
-      color: soldOut ? theme.disabledColor.withValues(alpha: 0.12) : itemColor(item.color),
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  item.name,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: soldOut ? theme.disabledColor : Colors.black87,
-                    fontWeight: FontWeight.w600,
+    final qty = ref.watch(cartProvider.select((c) => c.qtyOf(item.id)));
+    final accent = theme.colorScheme.primary;
+    return ScaleTransition(
+      scale: _scale,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Material(
+              key: Key('item-${item.id}'),
+              color: soldOut ? theme.disabledColor.withValues(alpha: 0.12) : itemColor(item.color),
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onTap,
+                onLongPress: widget.onLongPress,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: soldOut ? theme.disabledColor : Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              formatIdr(item.price),
+                              style: TextStyle(color: soldOut ? theme.disabledColor : Colors.black87),
+                            ),
+                          ),
+                          if (soldOut)
+                            Text(
+                              context.l10n.itemSoldOut,
+                              style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatIdr(item.price),
-                      style: TextStyle(color: soldOut ? theme.disabledColor : Colors.black87),
-                    ),
-                  ),
-                  if (soldOut)
-                    Text(
-                      context.l10n.itemSoldOut,
-                      style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
+          // Flash: a tint and an accent border that fade out over the pop.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _added,
+                builder: (context, _) {
+                  final t = _added.isAnimating ? 1 - _added.value : 0.0;
+                  if (t == 0) return const SizedBox.shrink();
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.22 * t),
+                      border: Border.all(color: accent.withValues(alpha: t), width: 3),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          // How many are already in the cart, on the tile itself.
+          if (qty > 0)
+            Positioned(
+              top: -8,
+              right: -8,
+              child: IgnorePointer(
+                child: Bump(
+                  value: qty,
+                  child: _QtyBadge(key: Key('item-qty-${item.id}'), qty: qty),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QtyBadge extends StatelessWidget {
+  const _QtyBadge({super.key, required this.qty});
+
+  final int qty;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: scheme.surface, width: 2),
+        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1))],
+      ),
+      child: Text(
+        '$qty',
+        style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.bold, fontSize: 14),
       ),
     );
   }
@@ -265,7 +367,10 @@ class _CartBar extends ConsumerWidget {
         child: ListTile(
           key: const Key('cart-bar'),
           minTileHeight: 64,
-          leading: Badge(label: Text('${cart.itemCount}'), child: const Icon(Icons.shopping_basket_outlined)),
+          leading: Bump(
+            value: cart.itemCount,
+            child: Badge(label: Text('${cart.itemCount}'), child: const Icon(Icons.shopping_basket_outlined)),
+          ),
           title: Text(l.itemsCount(cart.itemCount)),
           trailing: Text(formatIdr(total), style: Theme.of(context).textTheme.titleLarge),
           onTap: () => showModalBottomSheet<void>(

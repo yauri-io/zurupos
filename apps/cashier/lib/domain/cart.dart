@@ -94,6 +94,9 @@ class Cart {
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (n, l) => n + l.qty);
 
+  /// How many of [itemId] are in the cart, across all its lines.
+  int qtyOf(String itemId) => lines.fold(0, (n, l) => l.item.id == itemId ? n + l.qty : n);
+
   Cart copyWith({
     List<CartLine>? lines,
     OrderType? orderType,
