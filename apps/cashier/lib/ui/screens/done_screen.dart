@@ -1,7 +1,9 @@
 // SPEC §11.1 #6: order number huge, change due huge, print status per printer
-// with Retry, New order (auto-return after the device's setting, default 5 s).
-// The countdown starts only once this order's print jobs have all printed; a
-// failure or any touch turns it off for good (D-062).
+// with Retry, New order and Close (auto-return after the device's setting,
+// default 5 s). The countdown starts only once this order's print jobs have all
+// printed; a failure or any touch turns it off for good (D-062). New order goes
+// back to where Pay was tapped (on a phone, the open cart sheet); Close and the
+// countdown go back to the menu itself (D-099).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -58,7 +60,7 @@ class _DoneScreenState extends ConsumerState<DoneScreen> {
         _update(
           () => _timer = Timer.periodic(const Duration(seconds: 1), (_) {
             setState(() => _left--);
-            if (_left <= 0) _close();
+            if (_left <= 0) _toMenu();
           }),
         );
       case PrintPhase.printing:
@@ -77,9 +79,17 @@ class _DoneScreenState extends ConsumerState<DoneScreen> {
     ref.read(printQueueProvider.notifier).printManual(widget.order, kind);
   }
 
-  void _close() {
+  /// Back to where Pay was tapped: on a phone that's the (now empty) cart sheet,
+  /// ready for the next order.
+  void _newOrder() {
     _timer?.cancel();
     if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+  }
+
+  /// Back to the menu, closing the cart sheet too if Pay was tapped from it.
+  void _toMenu() {
+    _timer?.cancel();
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
@@ -151,11 +161,24 @@ class _DoneScreenState extends ConsumerState<DoneScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('done-new'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(280, 64)),
-                  onPressed: _close,
-                  child: Text(l.doneNewOrder),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton(
+                      key: const Key('done-close'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(160, 64)),
+                      onPressed: _toMenu,
+                      child: Text(l.doneClose),
+                    ),
+                    FilledButton(
+                      key: const Key('done-new'),
+                      style: FilledButton.styleFrom(minimumSize: const Size(200, 64)),
+                      onPressed: _newOrder,
+                      child: Text(l.doneNewOrder),
+                    ),
+                  ],
                 ),
                 if (!_stopped) ...[
                   const SizedBox(height: 8),

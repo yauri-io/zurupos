@@ -106,6 +106,7 @@
   "doneChange": "Change",
   "doneNoChange": "No change",
   "doneNewOrder": "New order",
+  "doneClose": "Close",
   "donePrintReceipt": "Print receipt",
   "donePrintTicket": "Print ticket",
   "doneAutoReturnAfterPrint": "Returning after printing finishes",

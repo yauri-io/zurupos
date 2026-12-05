@@ -69,6 +69,61 @@ void main() {
     await h.dispose(tester);
   });
 
+  group('Done screen on a phone (D-099)', () {
+    Future<Harness> sellOnPhone(WidgetTester tester) async {
+      final h = Harness();
+      await h.pump(tester, size: const Size(400, 860));
+      await h.signIn(tester, 'u-kasir', '4826');
+      await tester.tap(find.byKey(const Key('item-americano')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cart-bar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pay')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quick-22000')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pay-complete')));
+      await tester.pumpAndSettle();
+      expect(find.text('No. 1'), findsOneWidget);
+      return h;
+    }
+
+    final cartSheet = find.byKey(const Key('pay'));
+    final menu = find.byKey(const Key('cart-bar'));
+
+    testWidgets('Close goes to the menu, not the cart sheet', (tester) async {
+      final h = await sellOnPhone(tester);
+      await tester.tap(find.byKey(const Key('done-close')));
+      await tester.pumpAndSettle();
+      expect(find.text('No. 1'), findsNothing);
+      expect(cartSheet, findsNothing);
+      expect(menu, findsOneWidget);
+      expect(find.byKey(const Key('item-qty-americano')), findsNothing);
+      await h.dispose(tester);
+    });
+
+    testWidgets('New order goes back to the empty cart sheet', (tester) async {
+      final h = await sellOnPhone(tester);
+      await tester.tap(find.byKey(const Key('done-new')));
+      await tester.pumpAndSettle();
+      expect(find.text('No. 1'), findsNothing);
+      expect(cartSheet, findsOneWidget);
+      expect(find.text('Keranjang kosong. Ketuk menu untuk menambah.'), findsOneWidget);
+      await h.dispose(tester);
+    });
+
+    testWidgets('the countdown goes to the menu, not the cart sheet', (tester) async {
+      final h = await sellOnPhone(tester);
+      expect(find.text('Kembali otomatis dalam 5 detik'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('No. 1'), findsNothing);
+      expect(cartSheet, findsNothing);
+      expect(menu, findsOneWidget);
+      await h.dispose(tester);
+    });
+  });
+
   testWidgets('split: QRIS part with provider + reference, then exact cash for the rest', (tester) async {
     final h = await _withKopiInCart(tester);
     await tester.tap(find.byKey(const Key('method-qris')));
