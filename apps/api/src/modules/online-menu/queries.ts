@@ -9,6 +9,9 @@ export type ProfileRow = {
   description: string | null
   template: 'foto' | 'papan' | 'hangat'
   accent_color: string
+  background_color: string | null
+  text_color: string | null
+  load_animation: 'none' | 'fade' | 'rise' | 'cascade'
   logo_media_id: string | null
   cover_media_id: string | null
   whatsapp: string | null
@@ -17,7 +20,18 @@ export type ProfileRow = {
 }
 
 export type ProfilePatch = Partial<
-  Pick<ProfileRow, 'description' | 'template' | 'accent_color' | 'whatsapp' | 'instagram' | 'maps_url'>
+  Pick<
+    ProfileRow,
+    | 'description'
+    | 'template'
+    | 'accent_color'
+    | 'background_color'
+    | 'text_color'
+    | 'load_animation'
+    | 'whatsapp'
+    | 'instagram'
+    | 'maps_url'
+  >
 > & {
   is_published?: boolean
   published_at?: Date | null
@@ -31,6 +45,9 @@ const PROFILE_COLUMNS = [
   'description',
   'template',
   'accent_color',
+  'background_color',
+  'text_color',
+  'load_animation',
   'logo_media_id',
   'cover_media_id',
   'whatsapp',

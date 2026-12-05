@@ -13,6 +13,7 @@ import * as q from './queries.js'
 import { isReservedSlug } from './reserved-slugs.js'
 import {
   DEFAULT_ACCENT,
+  DEFAULT_LOAD_ANIMATION,
   DEFAULT_TEMPLATE,
   DESCRIPTION_MAX,
   GALLERY_LIMIT,
@@ -29,6 +30,9 @@ const DEFAULT_PROFILE: q.ProfileRow = {
   description: null,
   template: DEFAULT_TEMPLATE,
   accent_color: DEFAULT_ACCENT,
+  background_color: null,
+  text_color: null,
+  load_animation: DEFAULT_LOAD_ANIMATION,
   logo_media_id: null,
   cover_media_id: null,
   whatsapp: null,
@@ -61,6 +65,9 @@ export const present = async (trx: Tx, auth: AuthContext, deps: OnlineMenuDeps) 
     description: profile.description,
     template: profile.template,
     accent_color: profile.accent_color,
+    background_color: profile.background_color,
+    text_color: profile.text_color,
+    load_animation: profile.load_animation,
     whatsapp: profile.whatsapp,
     instagram: profile.instagram,
     maps_url: profile.maps_url,
@@ -101,6 +108,9 @@ export type ProfileInput = {
   description?: string | null
   template?: 'foto' | 'papan' | 'hangat'
   accent_color?: string
+  background_color?: string | null
+  text_color?: string | null
+  load_animation?: 'none' | 'fade' | 'rise' | 'cascade'
   whatsapp?: string | null
   instagram?: string | null
   maps_url?: string | null
@@ -130,6 +140,10 @@ const profilePatch = (input: ProfileInput): q.ProfilePatch => {
   }
   if (input.template !== undefined) patch.template = input.template
   if (input.accent_color !== undefined) patch.accent_color = input.accent_color.toLowerCase()
+  if (input.background_color !== undefined)
+    patch.background_color = input.background_color?.toLowerCase() ?? null
+  if (input.text_color !== undefined) patch.text_color = input.text_color?.toLowerCase() ?? null
+  if (input.load_animation !== undefined) patch.load_animation = input.load_animation
   if (input.whatsapp !== undefined) patch.whatsapp = input.whatsapp
   if (input.instagram !== undefined) patch.instagram = input.instagram
   if (input.maps_url !== undefined) {

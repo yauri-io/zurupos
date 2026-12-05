@@ -4284,6 +4284,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4345,6 +4349,10 @@ export interface paths {
             /** @enum {unknown} */
             template?: 'foto' | 'papan' | 'hangat'
             accent_color?: string
+            background_color?: string | null
+            text_color?: string | null
+            /** @enum {unknown} */
+            load_animation?: 'none' | 'fade' | 'rise' | 'cascade'
             whatsapp?: string | null
             instagram?: string | null
             maps_url?: string | null
@@ -4370,6 +4378,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4449,6 +4461,10 @@ export interface paths {
                 /** @enum {unknown} */
                 template: 'foto' | 'papan' | 'hangat'
                 accent_color: string
+                background_color: string | null
+                text_color: string | null
+                /** @enum {unknown} */
+                load_animation: 'none' | 'fade' | 'rise' | 'cascade'
                 logo: {
                   url_small: string
                   url_large: string
@@ -4605,6 +4621,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4689,6 +4709,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4772,6 +4796,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4854,6 +4882,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -4923,6 +4955,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -5004,6 +5040,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -5073,6 +5113,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -5155,6 +5199,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -5241,6 +5289,10 @@ export interface paths {
               /** @enum {unknown} */
               template: 'foto' | 'papan' | 'hangat'
               accent_color: string
+              background_color: string | null
+              text_color: string | null
+              /** @enum {unknown} */
+              load_animation: 'none' | 'fade' | 'rise' | 'cascade'
               whatsapp: string | null
               instagram: string | null
               maps_url: string | null
@@ -5421,6 +5473,10 @@ export interface paths {
                     /** @enum {unknown} */
                     template: 'foto' | 'papan' | 'hangat'
                     accent_color: string
+                    background_color: string | null
+                    text_color: string | null
+                    /** @enum {unknown} */
+                    load_animation: 'none' | 'fade' | 'rise' | 'cascade'
                     logo: {
                       url_small: string
                       url_large: string

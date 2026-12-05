@@ -30,6 +30,9 @@ type Menu = {
   description: string | null
   template: string
   accent_color: string
+  background_color: string | null
+  text_color: string | null
+  load_animation: string
   whatsapp: string | null
   instagram: string | null
   maps_url: string | null
@@ -53,6 +56,9 @@ describe('GET /online-menu', () => {
       qr_url: null,
       template: 'papan',
       accent_color: '#6b4f3a',
+      background_color: null,
+      text_color: null,
+      load_animation: 'none',
       hours: [],
       recommended_count: 0,
       logo: null,
@@ -88,11 +94,44 @@ describe('PATCH /online-menu: profile fields', () => {
     expect(cleared).toMatchObject({ whatsapp: null, description: null, template: 'hangat' })
   })
 
+  it('saves the page colours and load animation (D-096); null goes back to the template', async () => {
+    const saved = expectStatus(
+      await patch({ background_color: '#1A1A2E', text_color: '#F5F5F5', load_animation: 'cascade' }),
+      200,
+    ).json<Menu>()
+    expect(saved).toMatchObject({
+      background_color: '#1a1a2e',
+      text_color: '#f5f5f5',
+      load_animation: 'cascade',
+    })
+    // Any colour pair is stored as picked; the page fixes readability (menu-ui palette).
+    expect((await patch({ text_color: '#1a1a2e' })).statusCode).toBe(200)
+    const reset = expectStatus(
+      await patch({ background_color: null, text_color: null, load_animation: 'none' }),
+      200,
+    ).json<Menu>()
+    expect(reset).toMatchObject({ background_color: null, text_color: null, load_animation: 'none' })
+  })
+
+  it('writes look changes to the audit log', async () => {
+    expectStatus(await patch({ background_color: '#fff4e6', load_animation: 'fade' }), 200)
+    const last = (await auditActions(pool, shop.tenantId))
+      .filter((r) => r.action === 'settings.change')
+      .at(-1)
+    expect(last?.data['online_menu']).toEqual({ background_color: '#fff4e6', load_animation: 'fade' })
+  })
+
   it.each([
     [{ description: 'x'.repeat(161) }],
     [{ template: 'neon' }],
     [{ accent_color: 'red' }],
     [{ accent_color: '#12345' }],
+    [{ accent_color: null }],
+    [{ background_color: 'white' }],
+    [{ background_color: '#fff' }],
+    [{ text_color: '#12345g' }],
+    [{ load_animation: 'bounce' }],
+    [{ load_animation: null }],
     [{ whatsapp: '081234567890' }],
     [{ whatsapp: '62123' }],
     [{ whatsapp: '62 812 3456 7890' }],

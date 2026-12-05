@@ -23,6 +23,10 @@ export const PublicShop = Closed({
   timezone: Type.String(),
   template: Type.Enum(['foto', 'papan', 'hangat']),
   accent_color: Type.String(),
+  // null: the template's own colour; the page keeps text readable (D-096).
+  background_color: Nullable(Type.String()),
+  text_color: Nullable(Type.String()),
+  load_animation: Type.Enum(['none', 'fade', 'rise', 'cascade']),
   logo: Nullable(PublicImg),
   cover: Nullable(PublicImg),
   whatsapp: Nullable(Type.String()),

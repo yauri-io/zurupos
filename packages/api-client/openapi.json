@@ -9426,6 +9426,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -9509,6 +9512,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -9699,6 +9725,31 @@
                     "type": "string",
                     "pattern": "^#[0-9a-fA-F]{6}$"
                   },
+                  "background_color": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "text_color": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "load_animation": {
+                    "enum": ["none", "fade", "rise", "cascade"]
+                  },
                   "whatsapp": {
                     "anyOf": [
                       {
@@ -9756,6 +9807,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -9839,6 +9893,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -10043,6 +10120,9 @@
                         "timezone",
                         "template",
                         "accent_color",
+                        "background_color",
+                        "text_color",
+                        "load_animation",
                         "logo",
                         "cover",
                         "whatsapp",
@@ -10083,6 +10163,29 @@
                         },
                         "accent_color": {
                           "type": "string"
+                        },
+                        "background_color": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "text_color": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "load_animation": {
+                          "enum": ["none", "fade", "rise", "cascade"]
                         },
                         "logo": {
                           "anyOf": [
@@ -10453,6 +10556,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -10536,6 +10642,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -10717,6 +10846,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -10800,6 +10932,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -10981,6 +11136,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -11064,6 +11222,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -11245,6 +11426,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -11328,6 +11512,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -11507,6 +11714,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -11590,6 +11800,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -11771,6 +12004,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -11854,6 +12090,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -12033,6 +12292,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -12116,6 +12378,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -12297,6 +12582,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -12380,6 +12668,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -12572,6 +12883,9 @@
                     "description",
                     "template",
                     "accent_color",
+                    "background_color",
+                    "text_color",
+                    "load_animation",
                     "whatsapp",
                     "instagram",
                     "maps_url",
@@ -12655,6 +12969,29 @@
                     },
                     "accent_color": {
                       "type": "string"
+                    },
+                    "background_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text_color": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "load_animation": {
+                      "enum": ["none", "fade", "rise", "cascade"]
                     },
                     "whatsapp": {
                       "anyOf": [
@@ -13068,6 +13405,9 @@
                             "timezone",
                             "template",
                             "accent_color",
+                            "background_color",
+                            "text_color",
+                            "load_animation",
                             "logo",
                             "cover",
                             "whatsapp",
@@ -13108,6 +13448,29 @@
                             },
                             "accent_color": {
                               "type": "string"
+                            },
+                            "background_color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "text_color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "load_animation": {
+                              "enum": ["none", "fade", "rise", "cascade"]
                             },
                             "logo": {
                               "anyOf": [

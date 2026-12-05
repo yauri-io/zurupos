@@ -7,7 +7,13 @@ import { apiError } from '../../http/errors.js'
 import { money } from '../../http/serialize.js'
 import type { MediaStore } from '../../media/store.js'
 import { presentImg } from '../../media/variants.js'
-import { DEFAULT_ACCENT, DEFAULT_TEMPLATE, type Template } from '../online-menu/schemas.js'
+import {
+  DEFAULT_ACCENT,
+  DEFAULT_LOAD_ANIMATION,
+  DEFAULT_TEMPLATE,
+  type LoadAnimation,
+  type Template,
+} from '../online-menu/schemas.js'
 import { toHhMm } from '../online-menu/validate.js'
 import { SLUG_PATTERN } from '../online-menu/reserved-slugs.js'
 import { isBot } from './bots.js'
@@ -64,6 +70,9 @@ export const buildMenu = async (
       timezone: shop.timezone,
       template: overrides.template ?? (shop.template as Template | null) ?? DEFAULT_TEMPLATE,
       accent_color: overrides.accent_color?.toLowerCase() ?? shop.accent_color ?? DEFAULT_ACCENT,
+      background_color: shop.background_color ?? null,
+      text_color: shop.text_color ?? null,
+      load_animation: (shop.load_animation as LoadAnimation | null) ?? DEFAULT_LOAD_ANIMATION,
       logo: img(shop.logo_media_id),
       cover: img(shop.cover_media_id),
       whatsapp: shop.whatsapp,
