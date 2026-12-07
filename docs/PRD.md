@@ -306,5 +306,5 @@ Scope agreed on 2026-11-27 (D-078 to D-083). Help a shop be seen online: people 
 5. Kasbon (pay later) and customer list.
 6. Partial refunds.
 7. Web push notifications. (Daily and weekly report emails moved to the next phase as F17.)
-8. Subscription billing (single plan).
+8. Subscription billing (single plan), by direct transfer with an operator console. Designed in SPEC §19 and D-100.
 9. Multi-outlet.

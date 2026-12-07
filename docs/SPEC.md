@@ -921,6 +921,8 @@ Each milestone ends with its tests green and a short note appended to `docs/PROG
 | O2 | Public page: `auth.find_public_menu` with its tests (D-081), public read route, `packages/menu-ui` with the three templates and `accent.ts`, `apps/menu` SSR, Compose `menu` service (in local dev a Nitro `routeRules` proxy sends `/v1/public/*` to the API; Caddy does it in production), dashboard live preview | §3.6 #5 expects six functions and #9 passes; `accent.ts` unit tests (pale yellow, white, black, mid grey: every result ≥ 4.5:1); old slug → `308` keeping `?s=qr`; Playwright: publish in the dashboard → the page shows the right items, prices, *Habis*, *Rekomendasi* and today's hours, for each template with no photos and with all photos, at 360 px and desktop; the head has canonical, Open Graph and valid JSON-LD; unpublishing → `404` within 15 s; page budget met |
 | O3 | Views: beacon route, bot list and 30-minute window, `menu_views_daily`, the *Dilihat* card, the weekly email line | Tests: a bot user agent isn't counted; the same IP + user agent twice in 30 minutes counts once; `?s=qr` → `qr`; a business-day cutoff of 2 puts a 01:30 view on the previous business date; an unpublished slug never counts; the preview never sends a beacon; the weekly email shows the line only while published; RLS suite green |
 
+**Subscriptions and operator console** (§19, D-100): milestones B1–B4 are in §19.9. Not scheduled; build only when the user asks.
+
 ## 17. UAT checklist (pilot readiness)
 
 Run end-to-end on a real Android tablet + the owner's printer(s):
@@ -943,3 +945,172 @@ Run end-to-end on a real Android tablet + the owner's printer(s):
 ## 18. Out of scope for this build
 
 Everything listed in PRD §5 non-goals and §11 roadmap. If tempted to add one, write it in `docs/DECISIONS.md` as a proposal instead.
+
+## 19. Subscriptions and operator console (next phase, D-100 — do not build until the user asks)
+
+Designed with the user on 2026-12-07. Nothing here is built. When a milestone in §19.9 starts, update CLAUDE.md rule 8, amend §3 (roles, tables, exceptions, isolation suite) in the same commits as the code, and keep this section as the source for the rest.
+
+### 19.1 Principles
+
+1. **Direct transfer, no payment gateway.** Owners transfer to ZuruPOS's bank account or static QRIS; the operator (the user) confirms each payment by hand. No webhooks, no gateway fees, no reconciliation job.
+2. **The operator edits facts, never a status.** A shop's status is computed from a few stored dates by one pure function. Every operator action changes a fact and writes an append-only `billing_events` row, the way stock changes always come with a `stock_movements` row.
+3. **The counter never dies mid-service.** Non-payment is enforced at the door (new staff logins and device pairing), at the start of a business day, never on an order in progress.
+4. **The operator never reads shop data.** The console sees billing facts, owner contact details and daily usage counts. It has no grant on orders, payments, menus, stock or staff. Usage counts are written by the shop's own transactions, so no job needs to read across tenants.
+5. **Data is never held hostage.** Paused shops keep their dashboard and reports. Ended shops keep a way to pay and a copy of their data on request until deletion.
+
+### 19.2 Facts and derived status
+
+Stored per shop (`subscriptions`, §19.4):
+
+| Fact | Meaning |
+|---|---|
+| `trial_ends_at date` | Last day of the free trial. Signup sets it to the signup business date + 14 days (or the invite's `trial_days`, §19.6). |
+| `paid_until date null` | Last paid day. Null until the first payment. |
+| `paused_manually_at timestamptz null`, `pause_reason_public text` | Operator pause. |
+| `ended_at timestamptz null` | Operator ended the subscription. |
+
+All dates are inclusive last days. `today` is the shop's current business date (§12.1: shop timezone and cutoff hour), so every change of status happens at the start of a business day.
+
+```
+coverage_end = greatest(trial_ends_at, paid_until)
+
+status =
+  'ended'    if ended_at is not null or today > coverage_end + 60
+  'paused'   if paused_manually_at is not null or today > coverage_end + 14
+  'past_due' if today > coverage_end
+  'active'   if paid_until is not null and paid_until >= today
+  'trial'    otherwise
+```
+
+Precedence is top to bottom. The 14 and 60 days match the published terms (D-094). `apps/api/src/domain/subscription-status.ts` is a pure function `(facts, today) → { status, coverage_end, pause_from, ends_from, delete_after }` with a table of unit tests (each boundary day, trial-only, paid during the trial, manual pause during trial and active, ended by date and by operator). The API, the operator console and the emails all use it; nothing else computes a status.
+
+`delete_after` = the date the shop became ended + 30 days (privacy commitment, D-094).
+
+### 19.3 What each status does
+
+| | Cashier app | Dashboard (owner) | Dashboard (manager) | Emails | Online menu |
+|---|---|---|---|---|---|
+| **trial**, **active** | normal | normal; *Langganan* page | normal | normal | normal |
+| **past_due** | normal; a small notice on the staff picker only (not the order screen, which customers can see) | banner on every page with days until pause and a link to *Langganan* | banner without amounts | reminders (§19.7) | normal |
+| **paused** | new staff PIN logins and device pairing refused with a full-screen notice (*Layanan dijeda. Pemilik bisa membayar di dasbor.*); staff sessions that already exist keep working until they expire, are switched or idle-lock | dashboard, reports and *Langganan* still work; device pairing refused | can log in, sees the banner | report emails stop; low-stock alerts stop | stays published |
+| **ended** | as paused | only *Langganan* (pay to reactivate) and a request-a-copy link | cannot log in | one email with the deletion date | `404` |
+
+- Enforcement points: `POST /v1/device/sessions`, `POST /v1/devices/pair`, the report and low-stock enqueue paths, the public menu read, and the dashboard route guard. `POST /v1/orders` is **not** checked: an order a cashier is completing, or a pending order being retried (§14.1), must never fail because of billing.
+- Refusals return `403` with code `SUBSCRIPTION_PAUSED` or `SUBSCRIPTION_ENDED`, so the app can show the right screen.
+- An operator pause has an extra option, *end staff sessions now*, for abuse cases only; it revokes the shop's staff sessions. A normal pause never does.
+- A manual pause doesn't stop the clock: coverage keeps running while paused.
+- `/v1/device/bootstrap` gains `subscription: { status, coverage_end }`, and the 5-minute bootstrap check refreshes it.
+
+### 19.4 Data model
+
+Tenant tables (RLS as §3.2; `zuru_app` access as listed):
+
+**subscriptions** — one row per tenant. `tenant_id pk`, `trial_ends_at date`, `paid_until date null`, `paused_manually_at timestamptz null`, `pause_reason_public text null`, `ended_at timestamptz null`, `reference_code text unique` (`ZURU-` + 4 Crockford base32 characters, no I/L/O/U), `yearly_offered boolean default false`, `promoter_id uuid null`, `created_at`, `updated_at`. `zuru_app`: `SELECT`; `INSERT` only through a policy whose `with check` allows a row created at signup (`paid_until is null`, no pause, no end, `trial_ends_at` at most 30 days ahead). No `UPDATE`.
+
+**billing_events** (append-only) — `id`, `tenant_id`, `kind` (`trial_started`, `days_added`, `payment_recorded`, `paused`, `resumed`, `dates_corrected`, `ended`, `reactivated`, `claim_rejected`), `days int null`, `months smallint null`, `amount bigint null` (whole rupiah), `paid_on date null`, `bank_reference text null`, `claim_id uuid null`, `receipt_number text null`, `reason_public text null` (shown to the owner), `note_internal text null` (operator only; not granted to `zuru_app`), `before jsonb`, `after jsonb` (the §19.2 facts), `actor_operator_id uuid null`, `created_at`. `zuru_app`: `SELECT` on every column except `note_internal`; `INSERT` only for `kind = 'trial_started'` (policy). No `UPDATE`/`DELETE` for anyone.
+
+**payment_claims** — `id`, `tenant_id`, `months` (1, or 12 only when `yearly_offered`), `amount bigint` (set by the server from the price, never from the client), `transferred_on date`, `sender_name text`, `sender_bank text`, `proof_media_key text null`, `status` (`pending`|`accepted`|`rejected`), `reject_reason_public text null`, `created_by_user_id`, `created_at`, `decided_at`, `decided_by_operator_id`. `zuru_app`: `SELECT`, `INSERT`. At most one `pending` claim per tenant (partial unique index).
+
+**tenant_daily_stats** — `tenant_id`, `business_date`, `orders_paid int`, `orders_voided int`, `first_order_at`, `last_order_at`, `staff_logins int`, `last_device_seen_at`; primary key `(tenant_id, business_date)`. Written by the shop's own transactions, never by a cross-tenant job:
+- `POST /v1/orders` upserts `orders_paid + 1` and `last_order_at` in the order transaction (§7.2; a change to §7 needs its tests in the same commit).
+- Void upserts `orders_voided + 1`.
+- Staff session creation upserts `staff_logins + 1`.
+- The device heartbeat sets `last_device_seen_at`, at most once every 5 minutes per device.
+No sales amounts, items or staff names. `zuru_app`: `SELECT`, `INSERT`, `UPDATE`.
+
+System tables (no tenant RLS; add to the §3.6 #3 allowlist):
+
+**operators**, **operator_sessions** — operator accounts: email, argon2id password hash, TOTP secret (encrypted with `OPERATOR_TOTP_KEY`), active flag; sessions as dashboard sessions (hashed token) but 12-hour absolute expiry. No `zuru_app` or `zuru_worker` access.
+
+**signup_invites** — `id`, `token_hash bytea`, `trial_days smallint`, `promoter_id uuid null`, `expires_at`, `used_at`, `used_by_tenant_id`, `revoked_at`, `created_by_operator_id`, `created_at`. `zuru_app`: `SELECT`, and `UPDATE (used_at, used_by_tenant_id)` only. Free-text notes about an invite go in `operator_log`, not here.
+
+**operator_log** — append-only record of operator actions that aren't tied to a live tenant (invites, deletions, promoter changes): `id`, `operator_id`, `action`, `tenant_id null`, `tenant_name text null` (kept after deletion), `data jsonb`, `created_at`.
+
+**promoters**, **promoter_commissions** (B4) — `promoters(id, name, phone, commission_amount bigint, is_active)`; `promoter_commissions(id, promoter_id, tenant_id, amount bigint, earned_on date, paid_on date null, payout_reference text null)`.
+
+### 19.5 Roles and isolation
+
+- New login role **`zuru_operator`**: `NOSUPERUSER NOBYPASSRLS`, not a member of `zuru_owner`, owns nothing, no `CREATE` anywhere. The same startup guard as the API (D-024).
+- Grants, and nothing else:
+  - `tenants`: `SELECT (id, name, phone, timezone, business_day_cutoff_hour, created_at)`;
+  - `users`: `SELECT (id, tenant_id, name, email, role, is_active)`, with a policy limiting rows to `role = 'owner'`;
+  - `subscriptions`, `payment_claims`: `SELECT, UPDATE`;
+  - `billing_events`: `SELECT, INSERT`;
+  - `tenant_daily_stats`: `SELECT`;
+  - operator system tables as needed;
+  - `outbox`: `INSERT` (receipts, rejections, digest);
+  - `DELETE` on tenant data only through the deletion procedure in §19.8.
+- Each of those tenant tables gets one extra policy `operator_access ... to zuru_operator using (true)` (plus `with check (true)` where it writes). Tables without a grant stay unreachable even with RLS off for this role, and the suite checks both.
+- `auth.*` definer functions: **none added.** Invites are a system table; stats are written in tenant context.
+- Isolation suite additions (§3.6):
+  - `zuru_operator`'s grants equal the allowlist above, column by column;
+  - it has no privilege on `orders`, `order_lines`, `order_line_modifiers`, `payments`, `stock_movements`, `ingredients`, `items`, `audit_log` or `sessions`;
+  - `operator_access` policies exist only on the listed tables;
+  - every operator route rejects tenant credentials and every tenant route rejects operator sessions;
+  - `zuru_app` can't read `note_internal`, can't update `subscriptions`, and can't insert a `billing_events` row other than `trial_started`.
+
+### 19.6 Signup and invites
+
+- The operator creates an invite in the console (`trial_days` default 14, optional promoter, expires in 7 days) and gets a link `app.zurupos.com/daftar?undangan=<token>` to send on WhatsApp. The token is 32 random bytes; only its SHA-256 hash is stored.
+- Signup with a valid, unused, unrevoked invite works even when `SIGNUP_ENABLED=false`. This replaces switching the flag on for a few minutes (D-050). Public signup still waits for all of D-050.
+- In the signup transaction (D-017): mark the invite used, insert `subscriptions` (trial from the invite, promoter from the invite, a fresh `reference_code`, retried on collision) and a `trial_started` event. Signup without an invite (public, later) gets the default 14 days.
+- Existing shops at migration time get a `subscriptions` row with `trial_ends_at` = migration date + 14 days. The operator corrects them by hand.
+
+### 19.7 Owner side: *Langganan*, claims and emails
+
+- **Permissions:** `billing.view` and `billing.claim`, owner only (`permissions.ts`). Managers get the banner, never amounts or the page.
+- **The *Langganan* page:**
+  - status, coverage end, days left, and the price (Rp 120.000 per month, D-058);
+  - the transfer details: bank, account number and holder, static QRIS image, from env;
+  - the shop's `reference_code`, with "tulis di berita transfer";
+  - a *Saya sudah transfer* form: months (12 only if `yearly_offered`), transfer date, sender name, sender bank, optional photo of the transfer receipt;
+  - the pending claim, if any;
+  - the history of `billing_events` and claims, with their public reasons, in plain Bahasa (e.g. *Masa uji diperpanjang 7 hari*).
+- **Transfer receipt photos:** the same upload limits and re-encoding as §12.7, but stored under a **private** prefix (`MEDIA_PRIVATE_*`, never the public media bucket or domain). They show account names and numbers. The console streams them through the operator API. A photo is deleted 90 days after its claim is decided.
+- **Emails** (outbox, rendered at enqueue in the tenant transaction, owner only, Bahasa):
+  - trial ends in 3 days;
+  - coverage ends in 7 days, and on the day;
+  - past due on day 1 and day 7;
+  - paused;
+  - payment recorded, with a receipt (*kuitansi*, number `ZR-YYYY-NNNNN`; not a tax invoice, see D-058 on PKP);
+  - claim rejected, with the reason;
+  - ended, with the deletion date.
+  The scheduler (§12.6) enqueues the date-based ones once per shop per date, using a unique key so two passes never send twice.
+
+### 19.8 Operator console
+
+`apps/operator` (Nuxt 4 + Nuxt UI, i18n like the dashboard) on `ops.zurupos.com`, talking to an operator entrypoint of the API (`pnpm --filter @zurupos/api operator`, its own port and DB pool as `zuru_operator`, like `worker` and `scheduler`). Login: email + password + TOTP; rate-limited; `noindex`; CSP as the dashboard.
+
+**Pages**
+
+1. **Ringkasan:** counts per status; shops paid this month and the rupiah received (sum of `payment_recorded` amounts); claims waiting; trials ending in 7 days; past due; due for deletion; **shops gone quiet** (trial or active, with no paid orders on the last 2 business days that had orders before, or no device seen in 48 h).
+2. **Toko:** list with filters by status and search; columns: name, owner, status, coverage end, last order, paid orders in the last 7 business days, last device seen, promoter.
+3. **Detail toko:** the facts and the derived status; 30-day chart of daily paid orders; event timeline (with internal notes); owner contact (email, phone, WhatsApp link); the actions below.
+4. **Klaim:** the queue, oldest first, with the photo, amount, sender and reference. *Terima* opens *Record payment* filled in; *Tolak* needs a public reason.
+5. **Undangan:** create, copy link, revoke, see used ones.
+6. **Promotor** (B4): promoters, the shops they brought, commissions earned and paid.
+
+**Actions** (each one is a transaction: lock the `subscriptions` row, apply, insert one `billing_events` row with before/after, enqueue any email):
+
+| Action | Change |
+|---|---|
+| Add free days (labelled *Perpanjang masa uji* in a trial) | If `paid_until` is null or ≤ `trial_ends_at`: `trial_ends_at += days`, else `paid_until += days`. Reason required. |
+| Record payment | months 1 or 12, amount received, transfer date, bank reference, optional claim. If ended (and not yet deleted): `paid_until = today + months − 1 day`, clear `ended_at` (`reactivated`). Otherwise `paid_until = (coverage_end + 1 day) + months − 1 day`: the period starts where coverage ended, not on the day of payment, so the billing date stays put and paying late saves nothing. Month arithmetic is Postgres `date + interval`, which clamps day 29–31 to the month's end; that drift is accepted. Assigns the receipt number; accepts the linked claim. |
+| Pause / Resume | Set or clear `paused_manually_at` with a public reason; optional *end staff sessions now* (§19.3). |
+| Correct dates | Set `trial_ends_at` / `paid_until` directly; reason required; before/after recorded. The escape hatch, not the normal path. |
+| End subscription | Confirm by typing the shop name; sets `ended_at`. |
+| Toggle yearly offer | `yearly_offered`. |
+| Delete shop data | Only when `delete_after` has passed; confirm by typing the shop name. Runs `db/procedures/delete_tenant.sql` as the migration role through a documented command (not from the console's DB role), deletes every tenant row and the shop's media, and writes `operator_log` with the shop name. The console only lists shops due and marks them done. |
+
+**Digests** to `OPERATOR_EMAIL`: daily at 08:00 Asia/Jakarta when there is anything to act on (claims waiting, shops pausing tomorrow, deletions due, shops gone quiet), and weekly on Monday with the Ringkasan numbers.
+
+**Env** (documented in `.env.example`): `OPERATOR_PORT`, `OPERATOR_DATABASE_URL`, `OPERATOR_ORIGIN`, `OPERATOR_TOTP_KEY`, `OPERATOR_EMAIL`, `BILLING_BANK_NAME`, `BILLING_ACCOUNT_NUMBER`, `BILLING_ACCOUNT_HOLDER`, `BILLING_QRIS_IMAGE_URL`, `BILLING_YEARLY_PRICE` (not in the public repo, D-058), `MEDIA_PRIVATE_*`. The monthly price is a constant in `domain/billing-price.ts`.
+
+### 19.9 Milestones
+
+| # | Milestone | Exit criteria |
+|---|---|---|
+| B1 | Facts and status: migrations for §19.4 (except promoters), `domain/subscription-status.ts`, signup creates the subscription, backfill, stats writes in orders/void/session/heartbeat | Status unit tests for every boundary; signup → `trial_started` event; order concurrency and idempotency tests still pass with the stats upsert (one count per order, also with the same `client_order_id` ×5); RLS suite green with the new tables and `zuru_app` restrictions (§19.5) |
+| B2 | Enforcement and owner side: §19.3 checks, banners, cashier notices, *Langganan*, claims with private photos, the emails | Integration tests per status (PIN login and pairing refused when paused, `POST /orders` still accepted, existing sessions untouched, report/low-stock emails stop, menu `404` when ended); the boundary falls at the business-day start with a cutoff of 2; a manager gets `403` on billing routes; claim amount ignores the client; second pending claim rejected; photo never under the public prefix; each email exactly once with two scheduler passes in parallel; 375 px check |
+| B3 | Operator console: `zuru_operator`, operator auth with TOTP, the operator API and `apps/operator`, invites, actions, digests, the deletion procedure | §19.5 isolation additions pass; each action's before/after event and resulting status (incl. late payment keeps the anchor, payment during trial extends from the trial's end, reactivation from ended); invite signup with `SIGNUP_ENABLED=false`, reused/expired/revoked invite refused; deletion leaves no row of the shop in any tenant table; e2e: invite → signup → claim → accept → active |
+| B4 | Promoters and commissions (when the first promoter starts) | Commission earned once per shop on its first recorded payment; payouts recorded; promoter list visible only in the console |
