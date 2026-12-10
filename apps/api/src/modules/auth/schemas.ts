@@ -9,6 +9,9 @@ export const SignupBody = Body({
   password: Password,
   pin: Pin,
   locale: Type.Optional(Locale),
+  // A single-use invite from the operator console (SPEC §19.6): signup works with
+  // one even while SIGNUP_ENABLED=false.
+  invite: Type.Optional(Type.String({ pattern: '^[A-Za-z0-9_-]{43}$' })),
 })
 
 export const LoginBody = Body({

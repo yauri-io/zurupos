@@ -30,6 +30,7 @@ export interface paths {
             password: string
             pin: string
             locale?: 'id' | 'en'
+            invite?: string
           }
         }
       }

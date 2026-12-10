@@ -25,7 +25,7 @@ export const authRoutes = async (app: App, { db, config, limiters, turnstile }: 
     '/auth/signup',
     { config: { auth: 'none' }, schema: { tags: ['auth'], body: SignupBody, response: { 201: NoContent } } },
     async (request, reply) => {
-      if (!config.signupEnabled) throw apiError('NOT_FOUND')
+      if (!config.signupEnabled && request.body.invite === undefined) throw apiError('NOT_FOUND')
       limit(limiters.signupByIp, ipOf(request))
       const body = request.body
       assertPasswordAllowed(body.password)
@@ -38,6 +38,7 @@ export const authRoutes = async (app: App, { db, config, limiters, turnstile }: 
         passwordHash,
         pinHash,
         locale: body.locale ?? 'id',
+        invite: body.invite ?? null,
       })
       setSessionCookie(reply, config, token)
       return reply.status(201).send(null)

@@ -80,3 +80,19 @@ export const setPassword = (trx: Tx, tenantId: string, userId: string, passwordH
     .where('is_active', '=', true)
     .where('role', 'in', ['owner', 'manager'])
     .executeTakeFirst()
+
+// signup_invites is a system table: zuru_app may read it and mark one used (§19.4).
+export const lockInvite = (trx: Tx, tokenHash: Buffer) =>
+  trx
+    .selectFrom('signup_invites')
+    .select(['id', 'trial_days', 'promoter_id', 'expires_at', 'used_at', 'revoked_at'])
+    .where('token_hash', '=', tokenHash)
+    .forUpdate()
+    .executeTakeFirst()
+
+export const markInviteUsed = (trx: Tx, id: string, tenantId: string) =>
+  trx
+    .updateTable('signup_invites')
+    .set({ used_at: new Date(), used_by_tenant_id: tenantId })
+    .where('id', '=', id)
+    .execute()

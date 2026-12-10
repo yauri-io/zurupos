@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { writeAudit } from '../../audit/audit.js'
-import { loadSubscription, startTrial } from '../../billing/subscription.js'
+import { DEFAULT_TRIAL_DAYS, loadSubscription, startTrial } from '../../billing/subscription.js'
 import { subscriptionSummary } from '../billing/present.js'
 import { DASHBOARD_SESSION_TTL_MS, PASSWORD_RESET_TTL_MS } from '../../auth/constants.js'
 import type { AuthContext } from '../../auth/context.js'
@@ -30,6 +30,24 @@ const createDashboardSession = async (trx: Tx, tenantId: string, userId: string)
   return token
 }
 
+// An operator's single-use invite (SPEC §19.6): locked, checked and marked used
+// in the signup transaction, so two signups can't share one. One error for
+// unknown, used, revoked and expired alike.
+const useInvite = async (trx: Tx, token: string, tenantId: string) => {
+  const invite = await q.lockInvite(trx, hashToken(token))
+  const now = Date.now()
+  if (
+    !invite ||
+    invite.used_at !== null ||
+    invite.revoked_at !== null ||
+    invite.expires_at.getTime() <= now
+  ) {
+    throw apiError('VALIDATION', { field: 'invite', problem: 'invite_invalid' })
+  }
+  await q.markInviteUsed(trx, invite.id, tenantId)
+  return invite
+}
+
 // Signup creates the tenant inside its own fresh tenant context (D-017), with
 // its trial subscription and trial_started event (SPEC §19.6).
 export const signup = async (
@@ -41,11 +59,13 @@ export const signup = async (
     passwordHash: string
     pinHash: string
     locale: 'id' | 'en'
+    invite?: string | null
   },
 ): Promise<{ token: string }> => {
   const tenantId = randomUUID()
   return withTenant(db, tenantId, async (trx) => {
     await q.insertTenant(trx, { id: tenantId, name: input.shopName })
+    const invite = input.invite ? await useInvite(trx, input.invite, tenantId) : null
     const owner = await q.insertOwner(trx, {
       tenant_id: tenantId,
       name: input.name,
@@ -54,7 +74,7 @@ export const signup = async (
       pin_hash: input.pinHash,
       locale: input.locale,
     })
-    await startTrial(trx, tenantId)
+    await startTrial(trx, tenantId, invite?.trial_days ?? DEFAULT_TRIAL_DAYS, invite?.promoter_id ?? null)
     await writeAudit(trx, {
       tenantId,
       actorUserId: owner.id,

@@ -33,11 +33,16 @@ const factsJson = (row: FactsRow) => ({
 
 // Signup (§19.6): a trial from the shop's business date today, a fresh reference
 // code (retried on collision) and a trial_started event, in the signup transaction.
-export const startTrial = async (trx: Tx, tenantId: string, trialDays = DEFAULT_TRIAL_DAYS) => {
+export const startTrial = async (
+  trx: Tx,
+  tenantId: string,
+  trialDays = DEFAULT_TRIAL_DAYS,
+  promoterId: string | null = null,
+) => {
   for (let attempt = 0; attempt < REFERENCE_CODE_ATTEMPTS; attempt++) {
     const { rows } = await sql<FactsRow & { reference_code: string }>`
-      insert into subscriptions (tenant_id, trial_ends_at, reference_code)
-      select t.id, ${shopToday('t')} + ${trialDays}::integer, ${newReferenceCode()}
+      insert into subscriptions (tenant_id, trial_ends_at, reference_code, promoter_id)
+      select t.id, ${shopToday('t')} + ${trialDays}::integer, ${newReferenceCode()}, ${promoterId}::uuid
       from tenants t
       where t.id = ${tenantId}
       on conflict (reference_code) do nothing
