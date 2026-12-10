@@ -22,7 +22,7 @@ If the spec and PRD disagree, the spec wins for implementation details; flag the
 5. **Server is authoritative** for prices, totals, stock and permissions. Clients are untrusted.
 6. **Never weaken** an RLS policy, a test, a validation or a permission check to make something pass. If something seems wrong in the spec, stop and write it in `DECISIONS.md`.
 7. **No secrets in git.** Env vars only; document every var in `.env.example`.
-8. **Don't build next-phase features** (offline ordering, QR table ordering, barista queue, shifts, kasbon, billing). Do respect the readiness constraints in SPEC §14.
+8. **Don't build next-phase features** (offline ordering, QR table ordering, barista queue, shifts, kasbon). Do respect the readiness constraints in SPEC §14. Exception: subscription billing and the operator console are in scope as SPEC §19 (D-100), one milestone at a time (B1 → B4) and only the milestone the user has asked for; stop for the user's review after each.
 
 ## How to work
 
