@@ -15,7 +15,8 @@ Update this file at the end of every milestone (SPEC §16). Keep entries short: 
 | R1 | Operational heatmap (SPEC §12.4) | ✅ Done, deployed 2026-11-25 | |
 | R2 | Menu matrix (SPEC §12.5) | ✅ Done, deployed 2026-11-25 | |
 | R3 | Report emails (SPEC §12.6) | ✅ Done, deployed 2026-11-25 | D-075 approved 2026-11-25 |
-| B1 | Subscriptions: facts, status, usage counts (SPEC §19, D-100, D-101) | 🔍 Awaiting review (local; not deployed) | **User review required** |
+| B1 | Subscriptions: facts, status, usage counts (SPEC §19, D-100, D-101) | ✅ Done (reviewed; local, not deployed) | **User review required** |
+| B2 | Subscriptions: enforcement, Langganan, claims, reminders, free shops (D-102, D-103) | 🔍 Awaiting review (local; deploy with B3) | **User review required** |
 
 Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · ✅ Done
 
@@ -405,4 +406,20 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
   - everything: `pnpm --filter @zurupos/api test` (needs Mailpit for `test/worker`)
 - Tests: API 1042 (all pass, incl. the Mailpit email test): status 25, signup 6, usage counts 8, RLS suite 381 (new `billing.test.ts` 24; the new tables in the no-context, cross-tenant and catalog tests), the 20-order concurrency test and both `client_order_id` ×5 tests now also check one count per order. Lint, typecheck, `format:check` clean; API client unchanged (no route changes). Run against Postgres 16 in the agent's sandbox; CI uses 17. The backfill and the migration's rollback were checked by hand on the demo seed plus a second shop (Jayapura with cutoff 6, Makassar with 0).
 - Known issues / not in B1: nothing reads the status yet; no shop is ever refused (B2). No `zuru_operator` role, operator auth, console or invites flow (B3): the operator tables exist but are empty and unreachable from the API. No promoters (B4). When deployed, every existing shop's trial ends 14 days after the deploy day; the operator corrects them by hand in B3, so until then nothing changes for shops.
+
+### B2 Subscriptions: enforcement and the owner side — 2026-12-10 (local; deploy together with B3)
+- Done (SPEC §19.3, §19.7, D-102, D-103):
+  - **Free shops (D-102):** `free_since`/`free_until` facts and a *free* status (open-ended or until a date); migration `20261210200000_free_subscriptions`.
+  - **Enforcement:** while paused or ended, new staff PIN logins (before the PIN check) and pairing (after the credentials) get `403 SUBSCRIPTION_PAUSED`/`SUBSCRIPTION_ENDED`; once ended only the owner can sign in to the dashboard; report emails and low-stock alerts stop. Orders and existing sessions are never checked; the online menu stays up (D-103).
+  - **Owner side:** `GET /v1/billing`, `POST /v1/billing/claims` (one multipart request; server price; one pending claim; optional receipt photo re-encoded into a private store, `MEDIA_PRIVATE_*`). Dashboard *Langganan* page, a banner while past due/paused/ended, the ended guard (owner: *Langganan* and *Menu online*; manager: an "ended" screen).
+  - **Reminders:** trial ending, coverage ending/ending today, past due day 1 and 7, paused, ended, from the scheduler, once per coverage end (`billing_email_runs`, migration `20261210300000_billing_emails`); `auth.report_schedule()` now lists every shop with an owner email.
+  - **Cashier:** a notice on the staff picker while past due, a full-screen notice while paused or ended, a clear message when pairing is refused.
+  - Privacy page updated (payment details, receipt photos kept 90 days, daily usage counts): **for the owner's review**. DEPLOY.md: the private R2 bucket and the bank details. Env: `MEDIA_PRIVATE_*`, `BILLING_*`.
+- Run:
+  - `pnpm db:migrate && pnpm db:migrate:test`
+  - `pnpm --filter @zurupos/api test test/billing test/domain test/rls test/scheduler test/media`
+  - with the stack up: `pnpm --filter @zurupos/dashboard test:e2e e2e/billing.spec.ts`
+  - `cd apps/cashier && flutter pub get && flutter analyze && flutter test` (new `test/widgets/subscription_test.dart`)
+- Tests: API 1144, all pass (incl. the Mailpit test; RLS suite with `billing_email_runs`); dashboard unit 127; e2e `billing` (375 px), and `menu-setup`, `online-menu`, `signup`, `build-menu`, `reports-pages`, `version` re-run with the banner layout; `public-menu` not run (needs the menu app on :3001). Landing 30. Postgres 16 in the agent's sandbox (CI uses 17). **Cashier tests not run** (no Flutter SDK in the sandbox).
+- Known issues / not in B2: the *payment recorded* (*kuitansi*, needs the legal entity's name and address) and *claim rejected* emails, the 90-day photo deletion, *Gratiskan*/*Akhiri gratis* and *Turunkan menu online* come with the operator actions in B3. Until then a shop is made free, or its menu taken down, with a one-off SQL step. Deploy B2 together with B3: shops that existed before B1 have trials ending 14 days after B1 is deployed.
 

@@ -11,6 +11,7 @@ import { runForShops } from '../../src/scheduler/run.js'
 import { BROWSER, createTestApp, headersFor, pinLogin, type TestApp } from '../support/app.js'
 import { factsFor, ownerPool, setFacts, shopDay } from '../support/billing.js'
 import { kopiShop, type KopiShop } from '../support/kopi.js'
+import { buildFullShop, publishMenu } from '../support/shops.js'
 import { api } from '../support/menu.js'
 import { appPool, ignoreIdleError, inTx } from '../support/pg.js'
 
@@ -276,5 +277,17 @@ describe('business-day boundary with a cutoff of 2', () => {
     await coverageEnded15LocalDaysAgo(zone)
     expect((await staffList()).status).toBe('paused')
     expect(errorCode(await cashierLogin())).toBe('SUBSCRIPTION_PAUSED')
+  })
+})
+
+describe('the online menu (D-103)', () => {
+  it('stays up while paused and after the shop has ended', async () => {
+    const shop = await buildFullShop(t.app, pool, 'enforce-menu')
+    const slug = await publishMenu(t.app, shop)
+    for (const status of ['paused', 'ended'] as const) {
+      await setFacts(owner, shop.tenantId, await factsFor(owner, shop.tenantId, status))
+      const res = await t.app.inject({ method: 'GET', url: `/v1/public/menus/${slug}` })
+      expect(res.statusCode, status).toBe(200)
+    }
   })
 })

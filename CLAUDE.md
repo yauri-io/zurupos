@@ -96,6 +96,7 @@ pnpm --filter @zurupos/api test test/scheduler test/reports  # R1–R3: reports 
 pnpm --filter @zurupos/api test test/online-menu test/media  # O1: online menu, uploads, image pipeline
 pnpm --filter @zurupos/api test test/public-menu test/rls     # O2: public menu read, preview, sixth definer function
 pnpm --filter @zurupos/api test test/billing test/rls test/orders  # B1: subscriptions, status, usage counts
+pnpm --filter @zurupos/api test test/billing test/scheduler test/media  # B2: enforcement, claims, private photos, reminders
 python3 apps/api/scripts/pricing-cases.py # regenerate pricing fixtures (never edit by hand)
 
 # Lint / typecheck / format (all JS workspaces)
