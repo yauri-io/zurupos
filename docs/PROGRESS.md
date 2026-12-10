@@ -15,6 +15,7 @@ Update this file at the end of every milestone (SPEC §16). Keep entries short: 
 | R1 | Operational heatmap (SPEC §12.4) | ✅ Done, deployed 2026-11-25 | |
 | R2 | Menu matrix (SPEC §12.5) | ✅ Done, deployed 2026-11-25 | |
 | R3 | Report emails (SPEC §12.6) | ✅ Done, deployed 2026-11-25 | D-075 approved 2026-11-25 |
+| B1 | Subscriptions: facts, status, usage counts (SPEC §19, D-100, D-101) | 🔍 Awaiting review (local; not deployed) | **User review required** |
 
 Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · ✅ Done
 
@@ -389,4 +390,19 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Run: `cd apps/cashier && flutter pub get && flutter analyze && flutter test`.
 - Tests: cashier 170 pass, 1 skipped (run by the owner on the Mac; `flutter analyze` clean for these files).
 - Known issues: the animation's feel and the haptic still need a check on the real tablet; tablets get it with the next `cashier-v*` release.
+
+### B1 Subscriptions: facts, status and usage counts — 2026-12-10 (local; not deployed)
+- Done (SPEC §19, D-100, D-101):
+  - CLAUDE.md rule 8: billing per SPEC §19 is in scope, one milestone at a time when the owner asks.
+  - `domain/subscription-status.ts`: `subscriptionState(facts, today)` → status, coverage end, pause/end dates and `delete_after`; the only status computation.
+  - Migration `20261210100000_subscriptions`: tenant tables `subscriptions`, `payment_claims`, `billing_events`, `tenant_daily_stats` (RLS as §3.2) and system tables `operators`, `operator_sessions`, `signup_invites`, `operator_log`. zuru_app restrictions of §19.4/§19.5 (restrictive insert policies, column privileges, no UPDATE on facts, events or claims). Backfill: every existing shop gets a 14-day trial from its business date on the day the migration runs, plus a `trial_started` event marked as a backfill in `note_internal`.
+  - Signup creates the subscription (business date + 14 days, `ZURU-XXXX` reference code, retried on collision) and a `trial_started` event.
+  - Usage counts written by the shop's own transactions: paid orders (order transaction), voids, staff PIN logins, device heartbeat (at most every 5 min per device).
+  - SPEC §3 (3.1, 3.2, 3.5, 3.6 #3, #5, #10), §7.2, §7.3 and §19.4 amended in the same commits.
+- Run:
+  - `pnpm db:migrate && pnpm db:migrate:test`
+  - `pnpm --filter @zurupos/api test test/billing test/domain/subscription-status.test.ts test/rls test/orders test/auth`
+  - everything: `pnpm --filter @zurupos/api test` (needs Mailpit for `test/worker`)
+- Tests: API 1042 (all pass, incl. the Mailpit email test): status 25, signup 6, usage counts 8, RLS suite 381 (new `billing.test.ts` 24; the new tables in the no-context, cross-tenant and catalog tests), the 20-order concurrency test and both `client_order_id` ×5 tests now also check one count per order. Lint, typecheck, `format:check` clean; API client unchanged (no route changes). Run against Postgres 16 in the agent's sandbox; CI uses 17. The backfill and the migration's rollback were checked by hand on the demo seed plus a second shop (Jayapura with cutoff 6, Makassar with 0).
+- Known issues / not in B1: nothing reads the status yet; no shop is ever refused (B2). No `zuru_operator` role, operator auth, console or invites flow (B3): the operator tables exist but are empty and unreachable from the API. No promoters (B4). When deployed, every existing shop's trial ends 14 days after the deploy day; the operator corrects them by hand in B3, so until then nothing changes for shops.
 
