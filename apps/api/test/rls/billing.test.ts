@@ -118,6 +118,8 @@ describe('subscriptions', () => {
     ['ended', { ended_at: new Date() }],
     ['yearly offered', { yearly_offered: true }],
     ['a trial over 30 days', { trial_ends_at: daysFromNow(33) }],
+    ['free', { free_since: new Date() }],
+    ['free until a date', { free_since: new Date(), free_until: daysFromNow(90) }],
   ])('zuru_app cannot create a subscription row that is %s', async (_, over) => {
     // A fresh tenant, so the only thing that can fail is the policy.
     const tenant = randomUUID()

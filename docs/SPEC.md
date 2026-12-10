@@ -171,7 +171,7 @@ $$;
 - All views must be created `with (security_invoker = true)`.
 - **No `SECURITY DEFINER` functions** touch tenant data, except the explicitly reviewed `auth.*` functions in §3.4.
 - Child tables carry their own `tenant_id` (denormalised) and composite foreign keys `(tenant_id, parent_id) references parent(tenant_id, id)` so a child can never point at another tenant's parent. Parents therefore need `unique (tenant_id, id)`.
-- **Narrower `zuru_app` access on the billing tables (§19.4, D-101).** Besides `tenant_isolation`, two tables carry a `RESTRICTIVE` insert policy `to zuru_app`, so zuru_app can write only what signup writes: `subscriptions.signup_row_only` (no payment, pause, end or yearly offer; trial ending at most 30 days ahead) and `billing_events.trial_started_only`. Column privileges keep `billing_events.note_internal` unreadable and limit inserts on `billing_events` and `payment_claims` to the columns zuru_app fills. zuru_app has no `UPDATE` on `subscriptions`, `billing_events` or `payment_claims`; the operator changes those (B3).
+- **Narrower `zuru_app` access on the billing tables (§19.4, D-101).** Besides `tenant_isolation`, two tables carry a `RESTRICTIVE` insert policy `to zuru_app`, so zuru_app can write only what signup writes: `subscriptions.signup_row_only` (no payment, pause, end, yearly offer or free period; trial ending at most 30 days ahead) and `billing_events.trial_started_only`. Column privileges keep `billing_events.note_internal` unreadable and limit inserts on `billing_events` and `payment_claims` to the columns zuru_app fills. zuru_app has no `UPDATE` on `subscriptions`, `billing_events` or `payment_claims`; the operator changes those (B3).
 
 ### 3.3 Request lifecycle
 
@@ -974,21 +974,25 @@ Stored per shop (`subscriptions`, §19.4):
 | `paid_until date null` | Last paid day. Null until the first payment. |
 | `paused_manually_at timestamptz null`, `pause_reason_public text` | Operator pause. |
 | `ended_at timestamptz null` | Operator ended the subscription. |
+| `free_since timestamptz null`, `free_until date null` | Operator made the shop free (D-102): open-ended when `free_until` is null, otherwise until that day. |
 
 All dates are inclusive last days. `today` is the shop's current business date (§12.1: shop timezone and cutoff hour), so every change of status happens at the start of a business day.
 
 ```
-coverage_end = greatest(trial_ends_at, paid_until)
+free         = free_since is not null
+open_free    = free and free_until is null
+coverage_end = null if open_free, else greatest(trial_ends_at, paid_until, free_until if free)
 
 status =
   'ended'    if ended_at is not null or today > coverage_end + 60
   'paused'   if paused_manually_at is not null or today > coverage_end + 14
   'past_due' if today > coverage_end
+  'free'     if free and (free_until is null or free_until >= today)
   'active'   if paid_until is not null and paid_until >= today
   'trial'    otherwise
 ```
 
-Precedence is top to bottom. The 14 and 60 days match the published terms (D-094). `apps/api/src/domain/subscription-status.ts` is a pure function `(facts, today) → { status, coverage_end, pause_from, ends_from, delete_after }` with a table of unit tests (each boundary day, trial-only, paid during the trial, manual pause during trial and active, ended by date and by operator). The API, the operator console and the emails all use it; nothing else computes a status.
+Comparisons with a null `coverage_end` are false, so an open-ended free shop is never past due, paused or ended by date; only the operator can pause or end it. Precedence is top to bottom. The 14 and 60 days match the published terms (D-094). `apps/api/src/domain/subscription-status.ts` is a pure function `(facts, today) → { status, coverage_end, pause_from, ends_from, delete_after }` with a table of unit tests (each boundary day, trial-only, paid during the trial, manual pause during trial and active, ended by date and by operator, open-ended and dated free). The dates it returns are null when nothing will ever reach them (open-ended free). The API, the operator console and the emails all use it; nothing else computes a status.
 
 `delete_after` = the date the shop became ended + 30 days (privacy commitment, D-094).
 
@@ -1011,9 +1015,9 @@ Precedence is top to bottom. The 14 and 60 days match the published terms (D-094
 
 Tenant tables (RLS as §3.2; `zuru_app` access as listed):
 
-**subscriptions** — one row per tenant. `tenant_id pk`, `trial_ends_at date`, `paid_until date null`, `paused_manually_at timestamptz null`, `pause_reason_public text null`, `ended_at timestamptz null`, `reference_code text unique` (`ZURU-` + 4 Crockford base32 characters, no I/L/O/U), `yearly_offered boolean default false`, `promoter_id uuid null`, `created_at`, `updated_at`. `zuru_app`: `SELECT`; `INSERT` only through a policy whose `with check` allows a row created at signup (`paid_until is null`, no pause, no end, `trial_ends_at` at most 30 days ahead). No `UPDATE`.
+**subscriptions** — one row per tenant. `tenant_id pk`, `trial_ends_at date`, `paid_until date null`, `paused_manually_at timestamptz null`, `pause_reason_public text null`, `ended_at timestamptz null`, `reference_code text unique` (`ZURU-` + 4 Crockford base32 characters, no I/L/O/U), `yearly_offered boolean default false`, `promoter_id uuid null`, `free_since timestamptz null`, `free_until date null` (D-102), `created_at`, `updated_at`. `zuru_app`: `SELECT`; `INSERT` only through a policy whose `with check` allows a row created at signup (`paid_until is null`, no pause, no end, not free, `trial_ends_at` at most 30 days ahead). No `UPDATE`.
 
-**billing_events** (append-only) — `id`, `tenant_id`, `kind` (`trial_started`, `days_added`, `payment_recorded`, `paused`, `resumed`, `dates_corrected`, `ended`, `reactivated`, `claim_rejected`), `days int null`, `months smallint null`, `amount bigint null` (whole rupiah), `paid_on date null`, `bank_reference text null`, `claim_id uuid null`, `receipt_number text null`, `reason_public text null` (shown to the owner), `note_internal text null` (operator only; not granted to `zuru_app`), `before jsonb`, `after jsonb` (the §19.2 facts), `actor_operator_id uuid null`, `created_at`. `zuru_app`: `SELECT` on every column except `note_internal`; `INSERT` only for `kind = 'trial_started'` (policy). No `UPDATE`/`DELETE` for anyone.
+**billing_events** (append-only) — `id`, `tenant_id`, `kind` (`trial_started`, `days_added`, `payment_recorded`, `paused`, `resumed`, `dates_corrected`, `ended`, `reactivated`, `claim_rejected`, `free_started`, `free_ended`), `days int null`, `months smallint null`, `amount bigint null` (whole rupiah), `paid_on date null`, `bank_reference text null`, `claim_id uuid null`, `receipt_number text null`, `reason_public text null` (shown to the owner), `note_internal text null` (operator only; not granted to `zuru_app`), `before jsonb`, `after jsonb` (the §19.2 facts), `actor_operator_id uuid null`, `created_at`. `zuru_app`: `SELECT` on every column except `note_internal`; `INSERT` only for `kind = 'trial_started'` (policy). No `UPDATE`/`DELETE` for anyone.
 
 **payment_claims** — `id`, `tenant_id`, `months` (1, or 12 only when `yearly_offered`), `amount bigint` (set by the server from the price, never from the client), `transferred_on date`, `sender_name text`, `sender_bank text`, `proof_media_key text null`, `status` (`pending`|`accepted`|`rejected`), `reject_reason_public text null`, `created_by_user_id`, `created_at`, `decided_at`, `decided_by_operator_id`. `zuru_app`: `SELECT`, and `INSERT` on the claim's own columns only, never `status`, `reject_reason_public` or the `decided_*` columns (D-101). At most one `pending` claim per tenant (partial unique index).
 
@@ -1107,6 +1111,7 @@ System tables (no tenant RLS; add to the §3.6 #3 allowlist):
 | Correct dates | Set `trial_ends_at` / `paid_until` directly; reason required; before/after recorded. The escape hatch, not the normal path. |
 | End subscription | Confirm by typing the shop name; sets `ended_at`. |
 | Toggle yearly offer | `yearly_offered`. |
+| Make free / end free (D-102) | *Gratiskan*: set `free_since = now()` and `free_until` (a date, or null for open-ended); public reason required. Changing the end date is the same action again. *Akhiri gratis*: set `free_until` to the business date today, so the usual past-due and pause clock starts from there (clearing `free_since` would date coverage back to the trial and could end the shop at once). |
 | Delete shop data | Only when `delete_after` has passed; confirm by typing the shop name. Runs `db/procedures/delete_tenant.sql` as the migration role through a documented command (not from the console's DB role), deletes every tenant row and the shop's media, and writes `operator_log` with the shop name. The console only lists shops due and marks them done. |
 
 **Digests** to `OPERATOR_EMAIL`: daily at 08:00 Asia/Jakarta when there is anything to act on (claims waiting, shops pausing tomorrow, deletions due, shops gone quiet), and weekly on Monday with the Ringkasan numbers.

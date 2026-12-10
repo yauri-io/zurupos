@@ -11,6 +11,8 @@ const facts = (over: Partial<SubscriptionFacts> = {}): SubscriptionFacts => ({
   paid_until: null,
   paused_manually: false,
   ended_on: null,
+  free: false,
+  free_until: null,
   ...over,
 })
 const status = (f: SubscriptionFacts, today: string) => subscriptionState(f, today).status
@@ -125,5 +127,58 @@ describe('dates', () => {
       pause_from: '2028-03-01',
     })
     expect(status(facts({ trial_ends_at: '2028-02-15' }), '2028-03-01')).toBe('paused')
+  })
+})
+
+describe('free (D-102)', () => {
+  it('open-ended: free whatever the trial or paid dates, with nothing ever due', () => {
+    const open = facts({ free: true })
+    for (const today of ['2026-12-10', '2027-06-01', '2031-01-01']) {
+      expect(subscriptionState(open, today)).toEqual({
+        status: 'free',
+        coverage_end: null,
+        pause_from: null,
+        ends_from: null,
+        delete_after: null,
+      })
+    }
+    expect(status(facts({ free: true, paid_until: '2027-01-31' }), '2027-01-10')).toBe('free')
+  })
+
+  it('dated: free until the date, then the usual past due, pause and end', () => {
+    // Free until 2027-03-31: paused from 04-15 (+15), ended from 05-31 (+61).
+    const dated = facts({ free: true, free_until: '2027-03-31' })
+    expect(subscriptionState(dated, '2026-12-30')).toEqual({
+      status: 'free',
+      coverage_end: '2027-03-31',
+      pause_from: '2027-04-15',
+      ends_from: '2027-05-31',
+      delete_after: '2027-06-30',
+    })
+    expect(status(dated, '2027-03-31')).toBe('free')
+    expect(status(dated, '2027-04-01')).toBe('past_due')
+    expect(status(dated, '2027-04-15')).toBe('paused')
+    expect(status(dated, '2027-05-31')).toBe('ended')
+  })
+
+  it('dated free that ends before the trial or paid days falls back to them', () => {
+    expect(status(facts({ free: true, free_until: '2026-12-15' }), '2026-12-20')).toBe('trial')
+    const paid = facts({ free: true, free_until: '2027-01-10', paid_until: '2027-01-31' })
+    expect(status(paid, '2027-01-05')).toBe('free')
+    expect(subscriptionState(paid, '2027-01-20')).toMatchObject({
+      status: 'active',
+      coverage_end: '2027-01-31',
+    })
+  })
+
+  it('an operator pause or end still wins over free', () => {
+    expect(status(facts({ free: true, paused_manually: true }), '2026-12-10')).toBe('paused')
+    expect(subscriptionState(facts({ free: true, ended_on: '2026-12-12' }), '2026-12-12')).toEqual({
+      status: 'ended',
+      coverage_end: null,
+      pause_from: null,
+      ends_from: '2026-12-12',
+      delete_after: '2027-01-11',
+    })
   })
 })

@@ -16,6 +16,8 @@ type FactsRow = {
   paused_manually_at: Date | null
   pause_reason_public: string | null
   ended_at: Date | null
+  free_since: Date | null
+  free_until: string | null
 }
 
 // The facts as stored in billing_events.before / after.
@@ -25,6 +27,8 @@ const factsJson = (row: FactsRow) => ({
   paused_manually_at: row.paused_manually_at?.toISOString() ?? null,
   pause_reason_public: row.pause_reason_public,
   ended_at: row.ended_at?.toISOString() ?? null,
+  free_since: row.free_since?.toISOString() ?? null,
+  free_until: row.free_until,
 })
 
 // Signup (§19.6): a trial from the shop's business date today, a fresh reference
@@ -38,7 +42,7 @@ export const startTrial = async (trx: Tx, tenantId: string, trialDays = DEFAULT_
       where t.id = ${tenantId}
       on conflict (reference_code) do nothing
       returning trial_ends_at::text, paid_until::text, paused_manually_at, pause_reason_public, ended_at,
-                reference_code`.execute(trx)
+                free_since, free_until::text, reference_code`.execute(trx)
     const row = rows[0]
     if (!row) continue
     await trx
@@ -50,18 +54,27 @@ export const startTrial = async (trx: Tx, tenantId: string, trialDays = DEFAULT_
   throw new Error('startTrial: no free reference code')
 }
 
+export type LoadedSubscription = SubscriptionState & {
+  today: string
+  reference_code: string
+  yearly_offered: boolean
+  trial_ends_at: string
+  paid_until: string | null
+  free_until: string | null
+}
+
 // The facts, the shop's business date today, and the status derived from them.
-export const loadSubscription = async (
-  trx: Tx,
-  tenantId: string,
-): Promise<{ today: string; reference_code: string } & SubscriptionState> => {
+export const loadSubscription = async (trx: Tx, tenantId: string): Promise<LoadedSubscription> => {
   const { rows } = await sql<{
     today: string
     trial_ends_at: string
     paid_until: string | null
     paused_manually: boolean
     ended_on: string | null
+    free: boolean
+    free_until: string | null
     reference_code: string
+    yearly_offered: boolean
   }>`
     select ${shopToday('t')}::text as today,
            s.trial_ends_at::text as trial_ends_at,
@@ -69,7 +82,10 @@ export const loadSubscription = async (
            s.paused_manually_at is not null as paused_manually,
            ((s.ended_at at time zone t.timezone) - make_interval(hours => t.business_day_cutoff_hour))::date::text
              as ended_on,
-           s.reference_code
+           s.free_since is not null as free,
+           s.free_until::text as free_until,
+           s.reference_code,
+           s.yearly_offered
     from subscriptions s
     join tenants t on t.id = s.tenant_id
     where s.tenant_id = ${tenantId}`.execute(trx)
@@ -78,12 +94,18 @@ export const loadSubscription = async (
   return {
     today: row.today,
     reference_code: row.reference_code,
+    yearly_offered: row.yearly_offered,
+    trial_ends_at: row.trial_ends_at,
+    paid_until: row.paid_until,
+    free_until: row.free ? row.free_until : null,
     ...subscriptionState(
       {
         trial_ends_at: row.trial_ends_at,
         paid_until: row.paid_until,
         paused_manually: row.paused_manually,
         ended_on: row.ended_on,
+        free: row.free,
+        free_until: row.free_until,
       },
       row.today,
     ),

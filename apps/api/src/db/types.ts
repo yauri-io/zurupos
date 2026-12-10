@@ -501,6 +501,8 @@ export interface StockMovements {
 export interface Subscriptions {
   created_at: Generated<Timestamp>
   ended_at: Timestamp | null
+  free_since: Timestamp | null
+  free_until: string | null
   paid_until: string | null
   pause_reason_public: string | null
   paused_manually_at: Timestamp | null

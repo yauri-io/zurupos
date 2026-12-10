@@ -89,6 +89,8 @@ describe('signup', () => {
           paused_manually_at: null,
           pause_reason_public: null,
           ended_at: null,
+          free_since: null,
+          free_until: null,
         },
       },
     ])
