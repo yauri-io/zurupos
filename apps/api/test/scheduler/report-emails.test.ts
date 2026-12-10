@@ -120,6 +120,8 @@ describe('daily summary (07:00 for the previous business day)', () => {
       no_owner: 0,
       skipped_empty: 0,
       service_closed: 0,
+      reminder_sent: 0,
+      reminder_already_sent: 0,
       failed: 0,
     })
     const [email, ...rest] = await emailsOf(main)
@@ -166,8 +168,13 @@ describe('daily summary (07:00 for the previous business day)', () => {
     await inTx(pool, quiet.tenantId, (c) => c.query('update tenants set daily_summary_enabled = false'))
     expect(await pass(wib('2026-11-27T08:00'), quiet)).toMatchObject({ sent: 0, already_sent: 0 })
     await inTx(pool, quiet.tenantId, (c) => c.query('update tenants set weekly_summary_enabled = false'))
-    // Both off: the shop isn't in the schedule at all.
-    expect(await scheduleFor(quiet)).toEqual([])
+    // Both off: still in the schedule for billing reminders (D-103), but no report goes.
+    expect(await scheduleFor(quiet)).toHaveLength(1)
+    expect(await pass(wib('2026-11-30T08:00'), quiet)).toMatchObject({
+      sent: 0,
+      skipped_empty: 0,
+      already_sent: 0,
+    })
     await inTx(pool, quiet.tenantId, (c) =>
       c.query('update tenants set daily_summary_enabled = true, weekly_summary_enabled = true'),
     )

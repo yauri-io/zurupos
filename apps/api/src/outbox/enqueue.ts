@@ -4,7 +4,8 @@
 import type { Tx } from '../db/with-tenant.js'
 import type { RenderedEmail } from './templates/types.js'
 
-export type EmailKind = 'low_stock' | 'password_reset' | 'manager_invite' | 'daily_summary' | 'weekly_summary'
+export type EmailKind =
+  'low_stock' | 'password_reset' | 'manager_invite' | 'daily_summary' | 'weekly_summary' | 'billing_reminder'
 
 export const enqueueEmail = (
   trx: Tx,

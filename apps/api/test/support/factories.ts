@@ -39,6 +39,8 @@ export const TENANT_TABLES = [
   'payment_claims',
   'billing_events',
   'tenant_daily_stats',
+  // B2 (SPEC §19.7, D-103).
+  'billing_email_runs',
 ] as const
 
 export type TenantTable = (typeof TENANT_TABLES)[number]
@@ -68,6 +70,7 @@ export const NO_UPDATE_TABLES: readonly TenantTable[] = [
   'subscriptions',
   'payment_claims',
   'billing_events',
+  'billing_email_runs',
 ]
 
 // D-015: the only tables zuru_app may DELETE from.
@@ -324,6 +327,12 @@ export const FACTORIES: Record<TenantTable, (refs: Refs) => Row> = {
     days: 14,
     reason_public: `${r.marker} reason`,
     after: { trial_ends_at: daysFromNow(14), paid_until: null },
+  }),
+  billing_email_runs: (r) => ({
+    id: randomUUID(),
+    tenant_id: r.tenant,
+    kind: 'trial_ending',
+    anchor: '2025-01-01',
   }),
   // A past year, so it never meets the row a login or order writes today.
   tenant_daily_stats: (r) => ({

@@ -1,6 +1,7 @@
 // D-075: auth.report_schedule(), the fifth reviewed pre-tenant function. It must
-// return schedule fields only, only for shops that can receive a report email,
-// and be callable by zuru_app alone.
+// return schedule fields only, only for shops whose owner can receive an email
+// (report emails on or off, since billing reminders go to all, D-103), and be
+// callable by zuru_app alone.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestApp, signupShop, type Shop, type TestApp } from '../support/app.js'
 import { appPool, inTx, workerPool } from '../support/pg.js'
@@ -66,7 +67,7 @@ describe('auth.report_schedule() (D-075)', () => {
     for (const r of rows) expect(Object.keys(r)).toEqual(fn?.names)
   })
 
-  it('lists shops with an active owner and at least one email on, without a tenant context', async () => {
+  it('lists shops with an active owner with an email, without a tenant context', async () => {
     const rows = await schedule()
     const byId = new Map(rows.map((r) => [r.tenant_id, r]))
     expect(byId.get(on.tenantId)).toEqual({
@@ -83,7 +84,11 @@ describe('auth.report_schedule() (D-075)', () => {
       daily_summary_enabled: false,
       weekly_summary_enabled: true,
     })
-    expect(byId.has(off.tenantId)).toBe(false)
+    // Report emails off: still listed, for the billing reminders (D-103).
+    expect(byId.get(off.tenantId)).toMatchObject({
+      daily_summary_enabled: false,
+      weekly_summary_enabled: false,
+    })
     expect(byId.has(noOwner.tenantId)).toBe(false)
   })
 

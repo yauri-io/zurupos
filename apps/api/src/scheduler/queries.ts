@@ -3,6 +3,7 @@
 import { sql, type Kysely } from 'kysely'
 import type { DB } from '../db/types.js'
 import type { Tx } from '../db/with-tenant.js'
+import type { ReminderKind } from '../domain/billing-reminders.js'
 import type { ReportKind } from '../domain/report-schedule.js'
 
 export type ScheduleRow = {
@@ -24,6 +25,15 @@ export const claimRun = async (trx: Tx, tenantId: string, kind: ReportKind, peri
     .insertInto('report_email_runs')
     .values({ tenant_id: tenantId, kind, period_start: periodStart })
     .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'period_start']).doNothing())
+    .returning('id')
+    .executeTakeFirst()) !== undefined
+
+// The same for a billing reminder (D-103): once per shop, kind and coverage end.
+export const claimReminder = async (trx: Tx, tenantId: string, kind: ReminderKind, anchor: string) =>
+  (await trx
+    .insertInto('billing_email_runs')
+    .values({ tenant_id: tenantId, kind, anchor })
+    .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'anchor']).doNothing())
     .returning('id')
     .executeTakeFirst()) !== undefined
 

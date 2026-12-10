@@ -56,6 +56,9 @@ export const startTrial = async (trx: Tx, tenantId: string, trialDays = DEFAULT_
 
 export type LoadedSubscription = SubscriptionState & {
   today: string
+  // The operator paused or ended it by hand (the reminders leave those to B3).
+  paused_manually: boolean
+  ended_by_operator: boolean
   reference_code: string
   yearly_offered: boolean
   trial_ends_at: string
@@ -93,6 +96,8 @@ export const loadSubscription = async (trx: Tx, tenantId: string): Promise<Loade
   if (!row) throw new Error('loadSubscription: no subscription row')
   return {
     today: row.today,
+    paused_manually: row.paused_manually,
+    ended_by_operator: row.ended_on !== null,
     reference_code: row.reference_code,
     yearly_offered: row.yearly_offered,
     trial_ends_at: row.trial_ends_at,

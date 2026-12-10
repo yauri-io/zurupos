@@ -201,7 +201,7 @@ Login and token verification happen before a tenant is known. These use a small 
 | `auth.find_session(token_hash bytea)` | `session_id, user_id, tenant_id, role, kind, device_id, expires_at, revoked_at` |
 | `auth.find_device(token_hash bytea)` | `device_id, tenant_id, revoked_at` |
 | `auth.find_password_reset(token_hash bytea)` | `user_id, tenant_id, expires_at, used_at` |
-| `auth.report_schedule()` (R3, D-075) | `tenant_id, timezone, business_day_cutoff_hour, daily_summary_enabled, weekly_summary_enabled` for shops due report emails |
+| `auth.report_schedule()` (R3, D-075; widened in B2, D-103) | `tenant_id, timezone, business_day_cutoff_hour, daily_summary_enabled, weekly_summary_enabled` for every shop whose owner is active and has an email (report emails on or off: billing reminders go to all) |
 | `auth.find_public_menu(slug citext)` (O2, D-081) | `tenant_id, current_slug`, only for a published menu of a shop with an active owner |
 
 Because §3.2 forces RLS on the owner too, each looked-up table (`users`, `sessions`, `devices`, `password_resets`) has one extra policy, `auth_definer_lookup`: `for select to zuru_owner using (true)`. It is SELECT-only and only for the NOLOGIN owner role; `zuru_app` is never a member of `zuru_owner` (see D-024).
@@ -1088,6 +1088,7 @@ System tables (no tenant RLS; add to the §3.6 #3 allowlist):
   - claim rejected, with the reason;
   - ended, with the deletion date.
   The scheduler (§12.6) enqueues the date-based ones once per shop per date, using a unique key so two passes never send twice.
+- **Date-based reminders (B2, D-103):** `domain/billing-reminders.ts` picks at most one per pass from the derived state, each with a short window so a missed scheduler day still sends it: trial ending (1–3 days left), coverage ending (1–7 days left, paid or dated free), coverage ends today, past due day 1 (days 1–6 after coverage) and day 7 (days 7–14), paused (first 7 days of a pause by date) and ended (first 7 days of an end by date, with the deletion date). Key `billing_email_runs (tenant_id, kind, anchor)` with the coverage end as anchor, so a payment or extra days start the reminders over. Outbox kind `billing_reminder`, to the owner only, regardless of the report email switches. None while open-ended free, and none for an operator's pause or end, whose actions send their own email (B3). The event emails (payment recorded with the *kuitansi*, claim rejected) come with the operator actions in B3.
 
 ### 19.8 Operator console
 

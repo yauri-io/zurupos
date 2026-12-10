@@ -6,9 +6,10 @@ import type { DB } from '../db/types.js'
 import { withTenant } from '../db/with-tenant.js'
 import { dueReports } from '../domain/report-schedule.js'
 import { reportSchedule, type ScheduleRow } from './queries.js'
+import { sendReminder, type ReminderOutcome } from './reminders.js'
 import { sendReport, type SendOutcome } from './service.js'
 
-export type PassResult = Record<SendOutcome | 'failed', number>
+export type PassResult = Record<SendOutcome | Exclude<ReminderOutcome, 'reminder_none'> | 'failed', number>
 
 type PassOptions = {
   now: Date
@@ -28,6 +29,8 @@ export const runForShops = async (
     no_owner: 0,
     skipped_empty: 0,
     service_closed: 0,
+    reminder_sent: 0,
+    reminder_already_sent: 0,
     failed: 0,
   }
   for (const shop of shops) {
@@ -47,6 +50,16 @@ export const runForShops = async (
         result.failed++
         opts.onError(err, { tenantId: shop.tenant_id, kind: d.kind, period: d.periodStart })
       }
+    }
+    // Billing reminders go to every listed shop, report emails on or off (D-103).
+    try {
+      const outcome = await withTenant(db, shop.tenant_id, (trx) =>
+        sendReminder(trx, shop.tenant_id, opts.dashboardUrl),
+      )
+      if (outcome !== 'reminder_none') result[outcome]++
+    } catch (err) {
+      result.failed++
+      opts.onError(err, { tenantId: shop.tenant_id, kind: 'billing_reminder' })
     }
   }
   return result

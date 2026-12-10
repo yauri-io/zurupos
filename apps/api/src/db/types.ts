@@ -38,6 +38,15 @@ export interface AuditLog {
   updated_at: Generated<Timestamp>
 }
 
+export interface BillingEmailRuns {
+  anchor: string
+  created_at: Generated<Timestamp>
+  id: Generated<string>
+  kind: string
+  tenant_id: string
+  updated_at: Generated<Timestamp>
+}
+
 export interface BillingEvents {
   actor_operator_id: string | null
   after: Json
@@ -569,6 +578,7 @@ export interface Users {
 
 export interface DB {
   audit_log: AuditLog
+  billing_email_runs: BillingEmailRuns
   billing_events: BillingEvents
   categories: Categories
   devices: Devices
