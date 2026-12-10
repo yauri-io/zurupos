@@ -77,20 +77,20 @@ export type Config = {
   menuPublicBaseUrl: string
 }
 
-type Env = Record<string, string | undefined>
+export type Env = Record<string, string | undefined>
 
-const required = (env: Env, key: string): string => {
+export const required = (env: Env, key: string): string => {
   const value = env[key]
   if (value === undefined || value === '') throw new Error(`Missing required env var ${key}`)
   return value
 }
 
-const optional = (env: Env, key: string, fallback: string): string => {
+export const optional = (env: Env, key: string, fallback: string): string => {
   const value = env[key]
   return value === undefined || value === '' ? fallback : value
 }
 
-const bool = (env: Env, key: string, fallback: boolean): boolean => {
+export const bool = (env: Env, key: string, fallback: boolean): boolean => {
   const value = env[key]
   if (value === undefined || value === '') return fallback
   if (value === 'true') return true
@@ -98,14 +98,14 @@ const bool = (env: Env, key: string, fallback: boolean): boolean => {
   throw new Error(`Env var ${key} must be "true" or "false"`)
 }
 
-const int = (env: Env, key: string, fallback: number): number => {
+export const int = (env: Env, key: string, fallback: number): number => {
   const raw = optional(env, key, String(fallback))
   const value = Number(raw)
   if (!Number.isInteger(value) || value < 0) throw new Error(`Env var ${key} must be a non-negative integer`)
   return value
 }
 
-const oneOf = <T extends string>(env: Env, key: string, allowed: readonly T[], fallback: T): T => {
+export const oneOf = <T extends string>(env: Env, key: string, allowed: readonly T[], fallback: T): T => {
   const value = optional(env, key, fallback)
   if (!(allowed as readonly string[]).includes(value)) {
     throw new Error(`Env var ${key} must be one of ${allowed.join(', ')}`)
@@ -128,7 +128,7 @@ const loadEmail = (env: Env): Config['email'] => {
   return email
 }
 
-const baseUrl = (env: Env, key: string): string => {
+export const baseUrl = (env: Env, key: string): string => {
   const value = required(env, key).replace(/\/+$/, '')
   let url: URL
   try {

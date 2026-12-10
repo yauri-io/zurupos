@@ -1,15 +1,26 @@
 // Outbox (SPEC §10). The email is rendered by the caller and inserted inside the
 // caller's tenant transaction, so it is atomic with the business change.
 // zuru_app has INSERT only on outbox; the worker (M3) sends it.
-import type { Tx } from '../db/with-tenant.js'
+import type { Kysely, Transaction } from 'kysely'
+import type { DB } from '../db/types.js'
 import type { RenderedEmail } from './templates/types.js'
 
 export type EmailKind =
-  'low_stock' | 'password_reset' | 'manager_invite' | 'daily_summary' | 'weekly_summary' | 'billing_reminder'
+  | 'low_stock'
+  | 'password_reset'
+  | 'manager_invite'
+  | 'daily_summary'
+  | 'weekly_summary'
+  | 'billing_reminder'
+  // From the operator console (B3): to an owner, and the operator's digests.
+  | 'billing_notice'
+  | 'operator_digest'
 
+// A digest to the operator belongs to no shop (tenantId null); every other
+// email does (a check on outbox enforces it).
 export const enqueueEmail = (
-  trx: Tx,
-  input: { tenantId: string; kind: EmailKind; to: string[]; email: RenderedEmail },
+  trx: Transaction<DB> | Kysely<DB>,
+  input: { tenantId: string | null; kind: EmailKind; to: string[]; email: RenderedEmail },
 ) =>
   trx
     .insertInto('outbox')
