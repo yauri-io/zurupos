@@ -16,6 +16,13 @@ export const workerPool = (max = 2): pg.Pool => {
   return new pg.Pool({ connectionString: url, max })
 }
 
+// The operator console's role (SPEC §19.5, B3).
+export const operatorPool = (max = 2): pg.Pool => {
+  const url = process.env['TEST_OPERATOR_DATABASE_URL']
+  if (!url) throw new Error('TEST_OPERATOR_DATABASE_URL is not set')
+  return new pg.Pool({ connectionString: url, max })
+}
+
 // Tests don't restart Postgres; test/db/reconnect.test.ts covers the handler.
 export const ignoreIdleError = (): void => {}
 

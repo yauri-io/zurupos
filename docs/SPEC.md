@@ -138,10 +138,11 @@ Every shop is a **tenant**. Every tenant-owned row has `tenant_id uuid not null`
 |---|---|---|
 | `zuru_owner` | Owns schema, runs migrations | `NOLOGIN` in prod (migrations run via a login role that `SET ROLE zuru_owner`), owns all tables |
 | `zuru_app` | The API's runtime login | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`, **does not own any table** |
+| `zuru_operator` | The operator console's login (B3, §19.5, D-104) | as `zuru_app`; created by `db/init/01-operator-role.sh`. Reaches tenant tables only through their `operator_access` policies and the §19.5 column grants |
 
 - `zuru_app` gets only `SELECT, INSERT, UPDATE` (and `DELETE` only where explicitly listed) on tenant tables, `USAGE` on sequences, `EXECUTE` on the `auth.*` functions in §3.4.
 - **Never** connect the API as `postgres`, as a superuser, or as the table owner. Superusers and table owners bypass RLS silently.
-- `zuru_operator` (§19.5), the operator console's role, arrives with milestone B3.
+- `zuru_operator` (§19.5) runs the operator API and its jobs with the same startup guard. It never sets `app.tenant_id`; it may call `app_current_tenant()` only because every `tenant_isolation` policy is evaluated next to `operator_access`.
 - **Startup guard (D-024):** on boot the API (and the worker) checks `current_user` and refuses to start if the role is superuser, has `BYPASSRLS`, is a member of `zuru_owner`, or owns any table in `public`/`auth`. `zuru_app` and `zuru_worker` have no `CREATE` on schemas `public` and `auth`.
 
 ### 3.2 Table rules
@@ -212,7 +213,7 @@ After the lookup, all further work (PIN check, session creation, etc.) runs insi
 
 - `outbox` (§10): `zuru_app` gets `INSERT` only. The worker uses a separate login role `zuru_worker` with `SELECT, UPDATE` on `outbox` only and no access to tenant tables. Email content is fully rendered at enqueue time inside the tenant transaction.
 - `schema_migrations` (dbmate).
-- Operator tables (§19.4, B1): `operators`, `operator_sessions`, `operator_log`: no `zuru_app` or `zuru_worker` access. `signup_invites`: `zuru_app` gets `SELECT` and `UPDATE (used_at, used_by_tenant_id)` only. They hold no shop data (invites store only a token hash).
+- Operator tables (§19.4, B1): `operators`, `operator_sessions`, `operator_log`: no `zuru_app` or `zuru_worker` access. `signup_invites`: `zuru_app` gets `SELECT` and `UPDATE (used_at, used_by_tenant_id)` only. They hold no shop data (invites store only a token hash). `receipt_counters` and `operator_digest_runs` (B3): `zuru_operator` only. `outbox` rows of kind `operator_digest` have no `tenant_id` (a check keeps every other kind tied to a shop); `zuru_operator` may insert into `outbox`.
 
 ### 3.6 Mandatory isolation test suite
 
@@ -222,12 +223,12 @@ Location: `apps/api/test/rls/`. Runs in CI against real Postgres as `zuru_app`. 
 2. **DB-level:** with tenant A set, rows of tenant B are invisible; `update`/`delete` targeting B's ids affect 0 rows; `insert` with `tenant_id = B` fails the `with check`.
 3. **DB-level:** a script enumerates `pg_class` for all tables in `public` and asserts every table except the allowlist (`outbox`, `schema_migrations`, and the §19.4 operator tables `operators`, `operator_sessions`, `operator_log`, `signup_invites`) has `relrowsecurity = true` and `relforcerowsecurity = true`. New tables without RLS fail the build.
 4. **DB-level:** assert `zuru_app` is not superuser, has no `BYPASSRLS`, owns no tables, is not a member of `zuru_owner`, and neither `zuru_app` nor `zuru_worker` has `CREATE` on schemas `public` or `auth`.
-5. **DB-level:** assert the only `SECURITY DEFINER` functions are the six in §3.4. The only policies besides `tenant_isolation` are the §3.4 `auth_definer_lookup` ones and the two `zuru_app` insert limits in §3.2.
+5. **DB-level:** assert the only `SECURITY DEFINER` functions are the six in §3.4. The only policies besides `tenant_isolation` are the §3.4 `auth_definer_lookup` ones the two `zuru_app` insert limits in §3.2, and `operator_access` (B3) on `tenants`, `users`, `subscriptions`, `payment_claims`, `billing_events`, `tenant_daily_stats` and `menu_profiles`.
 6. **API-level:** create shops A and B with full data. For **every** route in the OpenAPI document, call it with A's credentials using B's resource ids → expect 404 (never 200, never B's data). The test iterates the OpenAPI spec so new routes are covered automatically.
 7. **API-level:** a device token from shop A plus a PIN of a user from shop B → rejected.
 8. **Pooling:** run 50 concurrent requests alternating tenants A/B on a small pool (size 2); every response contains only its own tenant's data.
 9. **Public routes** (`/v1/public/*`, O2): they take a slug, not credentials, and are meant to show a shop's published data, so the #6 sweep skips them. Instead: A's slug never returns any of B's rows; an unpublished menu, an unknown slug and a shop without an active owner are `404`; hidden, inactive and archived items and categories never appear; the response holds exactly the fields in §12.7 (schema with `additionalProperties: false`); the page data is read in a `read only` transaction. Include them in #8 (concurrent public requests for A's and B's slugs).
-10. **Billing (§19.5, from B1):** `zuru_app`'s table and column privileges on the billing and operator tables equal the lists in §3.2, §3.5 and §19.4; `zuru_app` can't read `note_internal`, can't update `subscriptions`, `billing_events` or `payment_claims`, can't insert a `billing_events` row other than `trial_started` nor a `subscriptions` row other than signup's, can't decide a claim, and has no privilege on `operators`, `operator_sessions` or `operator_log`. B3 adds the `zuru_operator` checks listed in §19.5.
+10. **Billing (§19.5, from B1):** `zuru_app`'s table and column privileges on the billing and operator tables equal the lists in §3.2, §3.5 and §19.4; `zuru_app` can't read `note_internal`, can't update `subscriptions`, `billing_events` or `payment_claims`, can't insert a `billing_events` row other than `trial_started` nor a `subscriptions` row other than signup's, can't decide a claim, and has no privilege on `operators`, `operator_sessions` or `operator_log`. From B3, `test/rls/operator.test.ts`: the §19.5 `zuru_operator` checks (role attributes, grants equal the allowlist column by column, no privilege on orders, menus, stock or staff, `operator_access` only on its tables, owners only in `users`, menus can only be switched off).
 
 ## 4. Data model
 

@@ -252,6 +252,14 @@ export interface ModifierOptions {
   updated_at: Generated<Timestamp>
 }
 
+export interface OperatorDigestRuns {
+  created_at: Generated<Timestamp>
+  id: Generated<string>
+  kind: string
+  period_start: string
+  updated_at: Generated<Timestamp>
+}
+
 export interface OperatorLog {
   action: string
   created_at: Generated<Timestamp>
@@ -268,7 +276,9 @@ export interface Operators {
   email: string
   id: Generated<string>
   is_active: Generated<boolean>
+  last_login_at: Timestamp | null
   password_hash: string
+  totp_last_step: bigint | null
   totp_secret_enc: Buffer
   updated_at: Generated<Timestamp>
 }
@@ -382,7 +392,7 @@ export interface Outbox {
   sent_at: Timestamp | null
   status: Generated<string>
   subject: string
-  tenant_id: string
+  tenant_id: string | null
   text: string
   to_addresses: string[]
   updated_at: Generated<Timestamp>
@@ -441,6 +451,13 @@ export interface PinAttempts {
   tenant_id: string
   updated_at: Generated<Timestamp>
   user_id: string
+}
+
+export interface ReceiptCounters {
+  created_at: Generated<Timestamp>
+  last_number: number
+  updated_at: Generated<Timestamp>
+  year: number
 }
 
 export interface RecipeLines {
@@ -595,6 +612,7 @@ export interface DB {
   modifier_groups: ModifierGroups
   modifier_option_effects: ModifierOptionEffects
   modifier_options: ModifierOptions
+  operator_digest_runs: OperatorDigestRuns
   operator_log: OperatorLog
   operator_sessions: OperatorSessions
   operators: Operators
@@ -607,6 +625,7 @@ export interface DB {
   payment_claims: PaymentClaims
   payments: Payments
   pin_attempts: PinAttempts
+  receipt_counters: ReceiptCounters
   recipe_lines: RecipeLines
   report_email_runs: ReportEmailRuns
   sessions: Sessions

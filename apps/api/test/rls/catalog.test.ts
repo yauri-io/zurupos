@@ -8,10 +8,12 @@ afterAll(() => pool.end())
 
 // §3.5, plus the operator tables of §19.4 (B1, D-101).
 const SYSTEM_TABLES = [
+  'operator_digest_runs', // B3
   'operator_log',
   'operator_sessions',
   'operators',
   'outbox',
+  'receipt_counters', // B3
   'schema_migrations',
   'signup_invites',
 ]
@@ -38,6 +40,16 @@ const DEFINER_FUNCTIONS = [
 const ZURU_APP_INSERT_LIMITS = [
   { table: 'billing_events', name: 'trial_started_only' },
   { table: 'subscriptions', name: 'signup_row_only' },
+]
+// zuru_operator's one policy per table it may touch (§19.5, B3); test/rls/operator.test.ts.
+const OPERATOR_ACCESS_TABLES = [
+  'billing_events',
+  'menu_profiles',
+  'payment_claims',
+  'subscriptions',
+  'tenant_daily_stats',
+  'tenants',
+  'users',
 ]
 // Tables where zuru_app holds column privileges instead of table-wide ones
 // (§19.4); test/rls/billing.test.ts checks the columns.
@@ -92,7 +104,7 @@ describe('§3.6 #3 — every table has RLS enabled and forced', () => {
     }
   })
 
-  it('the only other policies are the D-024 lookups and the zuru_app insert limits', async () => {
+  it('the only other policies are the D-024 lookups, the zuru_app insert limits and operator_access', async () => {
     const { rows } = await pool.query<{
       table: string
       name: string
@@ -117,6 +129,13 @@ describe('§3.6 #3 — every table has RLS enabled and forced', () => {
         cmd: 'INSERT',
         roles: ['zuru_app'],
         permissive: 'RESTRICTIVE',
+      })),
+      ...OPERATOR_ACCESS_TABLES.map((table) => ({
+        table,
+        name: 'operator_access',
+        cmd: ['tenants', 'users', 'tenant_daily_stats'].includes(table) ? 'SELECT' : 'ALL',
+        roles: ['zuru_operator'],
+        permissive: 'PERMISSIVE',
       })),
     ].sort((a, b) => a.table.localeCompare(b.table) || a.name.localeCompare(b.name))
     expect(rows).toEqual(expected)
@@ -219,7 +238,13 @@ describe('§3.6 #4 — zuru_app cannot bypass RLS', () => {
     expect(privileges['schema_migrations']).toMatchObject({ sel: false, ins: false, upd: false, del: false })
     // Operator system tables (§19.4): none for zuru_app, except reading invites
     // (and marking one used, a column privilege checked in billing.test.ts).
-    for (const table of ['operators', 'operator_sessions', 'operator_log']) {
+    for (const table of [
+      'operators',
+      'operator_sessions',
+      'operator_log',
+      'receipt_counters',
+      'operator_digest_runs',
+    ]) {
       expect(privileges[table], table).toEqual({
         table,
         sel: false,
