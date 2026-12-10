@@ -170,6 +170,8 @@ const SCAN_ROUTES: Record<string, Caller[]> = {
   'GET /v1/orders': ['dashboard'],
   'GET /v1/online-menu': ['dashboard', 'staff'],
   'GET /v1/online-menu/preview': ['dashboard', 'staff'],
+  // Billing (SPEC §19.7): B's seeded events and claims carry B's marker.
+  'GET /v1/billing': ['dashboard', 'staff'],
 }
 
 // Reports that are only numbers: nothing to scan for, so each must equal A's own
@@ -237,6 +239,7 @@ const NO_TENANT_INPUT: Record<string, string> = {
   'PUT /v1/online-menu/cover': 'acts on the caller’s own tenant (upload)',
   'DELETE /v1/online-menu/cover': 'acts on the caller’s own tenant',
   'POST /v1/online-menu/gallery': 'creates a new row in the caller’s tenant (upload)',
+  'POST /v1/billing/claims': 'creates a new row in the caller’s tenant (SPEC §19.7)',
 }
 
 let t: TestApp

@@ -40,6 +40,9 @@ const PRD_MATRIX: Record<string, Role[]> = {
   'admin.stock_invariant': ['owner'],
   'online_menu.items': ['owner', 'manager'],
   'online_menu.manage': ['owner'],
+  // Not in PRD §6: SPEC §19.7 (subscription billing, owner only).
+  'billing.view': ['owner'],
+  'billing.claim': ['owner'],
 }
 
 describe('permission table', () => {
@@ -108,6 +111,24 @@ describe('route guards', () => {
   ] as const)('GET /v1/devices as %s → %i', async (who, expected) => {
     expect(await status(who, 'GET', '/v1/devices')).toBe(expected)
   })
+
+  // SPEC §19.7: managers get the banner, never amounts or the Langganan page.
+  it.each([
+    ['ownerDashboard', 200],
+    ['owner', 200],
+    ['managerDashboard', 403],
+    ['manager', 403],
+    ['cashier', 403],
+  ] as const)('GET /v1/billing as %s → %i', async (who, expected) => {
+    expect(await status(who, 'GET', '/v1/billing')).toBe(expected)
+  })
+
+  it.each(['managerDashboard', 'manager', 'cashier'] as const)(
+    'POST /v1/billing/claims as %s → 403',
+    async (who) => {
+      expect(await status(who, 'POST', '/v1/billing/claims')).toBe(403)
+    },
+  )
 
   it('every role can read its own /auth/me', async () => {
     for (const who of [

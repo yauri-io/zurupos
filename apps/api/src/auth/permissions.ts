@@ -36,6 +36,10 @@ export const PERMISSIONS = {
   // for owner and manager; the shop profile, photos, hours and publish for the owner.
   'online_menu.items': [O, M],
   'online_menu.manage': [O],
+  // Subscription (SPEC §19.7): the owner only. Managers see the banner, never
+  // amounts or the Langganan page.
+  'billing.view': [O],
+  'billing.claim': [O],
 } as const satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof PERMISSIONS

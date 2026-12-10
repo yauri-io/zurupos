@@ -6,6 +6,7 @@ import { createLimiters, type Limiters } from '../../src/http/rate-limit.js'
 import type { TurnstileVerifier } from '../../src/auth/turnstile.js'
 import type { App } from '../../src/http/types.js'
 import type { MediaStore } from '../../src/media/store.js'
+import type { BillingConfig } from '../../src/config/env.js'
 import { testConfig } from '../helpers.js'
 import { ignoreIdleError, workerPool } from './pg.js'
 
@@ -18,9 +19,11 @@ export const createTestApp = async (
     signupEnabled?: boolean
     turnstile?: TurnstileVerifier
     media?: MediaStore
+    billing?: Partial<BillingConfig>
   } = {},
 ): Promise<TestApp> => {
-  const config = testConfig(opts.signupEnabled === undefined ? {} : { signupEnabled: opts.signupEnabled })
+  const base = testConfig(opts.signupEnabled === undefined ? {} : { signupEnabled: opts.signupEnabled })
+  const config = opts.billing ? { ...base, billing: { ...base.billing, ...opts.billing } } : base
   const db = createDb(config.databaseUrl, opts.poolMax ?? 4, ignoreIdleError)
   // Tests never call Cloudflare: Turnstile is off unless a fake verifier is passed (D-064).
   const app = await buildApp({

@@ -14049,6 +14049,1176 @@
           }
         }
       }
+    },
+    "/v1/billing": {
+      "get": {
+        "tags": ["billing"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "subscription",
+                    "reference_code",
+                    "price",
+                    "transfer",
+                    "can_claim",
+                    "pending_claim",
+                    "claims",
+                    "events"
+                  ],
+                  "properties": {
+                    "subscription": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "today",
+                        "coverage_end",
+                        "free_until",
+                        "pause_from",
+                        "ends_from",
+                        "delete_after",
+                        "days_left",
+                        "days_until_pause",
+                        "days_until_end"
+                      ],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["trial"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["active"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["free"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["past_due"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["paused"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["ended"]
+                            }
+                          ]
+                        },
+                        "today": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "coverage_end": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "free_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pause_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ends_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "delete_after": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_left": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_pause": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_end": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "reference_code": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "object",
+                      "required": ["monthly", "yearly"],
+                      "properties": {
+                        "monthly": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "yearly": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "transfer": {
+                      "type": "object",
+                      "required": ["bank_name", "account_number", "account_holder", "qris_image_url"],
+                      "properties": {
+                        "bank_name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "account_number": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "account_holder": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "qris_image_url": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "can_claim": {
+                      "type": "boolean"
+                    },
+                    "pending_claim": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "months",
+                            "amount",
+                            "transferred_on",
+                            "sender_name",
+                            "sender_bank",
+                            "has_proof",
+                            "status",
+                            "reject_reason_public",
+                            "created_at",
+                            "decided_at"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "months": {
+                              "type": "integer"
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "transferred_on": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "sender_name": {
+                              "type": "string"
+                            },
+                            "sender_bank": {
+                              "type": "string"
+                            },
+                            "has_proof": {
+                              "type": "boolean"
+                            },
+                            "status": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pending"]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": ["accepted"]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": ["rejected"]
+                                }
+                              ]
+                            },
+                            "reject_reason_public": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "decided_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claims": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "months",
+                          "amount",
+                          "transferred_on",
+                          "sender_name",
+                          "sender_bank",
+                          "has_proof",
+                          "status",
+                          "reject_reason_public",
+                          "created_at",
+                          "decided_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "months": {
+                            "type": "integer"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "transferred_on": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "sender_name": {
+                            "type": "string"
+                          },
+                          "sender_bank": {
+                            "type": "string"
+                          },
+                          "has_proof": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["pending"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["accepted"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["rejected"]
+                              }
+                            ]
+                          },
+                          "reject_reason_public": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "decided_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "kind",
+                          "days",
+                          "months",
+                          "amount",
+                          "paid_on",
+                          "receipt_number",
+                          "reason_public",
+                          "trial_ends_at",
+                          "paid_until",
+                          "free_until",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["trial_started"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["days_added"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["payment_recorded"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["paused"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["resumed"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["dates_corrected"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["ended"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["reactivated"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["claim_rejected"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["free_started"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["free_ended"]
+                              }
+                            ]
+                          },
+                          "days": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "months": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "paid_on": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "receipt_number": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reason_public": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "trial_ends_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "paid_until": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "free_until": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/claims": {
+      "post": {
+        "tags": ["billing"],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "subscription",
+                    "reference_code",
+                    "price",
+                    "transfer",
+                    "can_claim",
+                    "pending_claim",
+                    "claims",
+                    "events"
+                  ],
+                  "properties": {
+                    "subscription": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "today",
+                        "coverage_end",
+                        "free_until",
+                        "pause_from",
+                        "ends_from",
+                        "delete_after",
+                        "days_left",
+                        "days_until_pause",
+                        "days_until_end"
+                      ],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["trial"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["active"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["free"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["past_due"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["paused"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["ended"]
+                            }
+                          ]
+                        },
+                        "today": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "coverage_end": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "free_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pause_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ends_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "delete_after": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_left": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_pause": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_end": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "reference_code": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "object",
+                      "required": ["monthly", "yearly"],
+                      "properties": {
+                        "monthly": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "yearly": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "transfer": {
+                      "type": "object",
+                      "required": ["bank_name", "account_number", "account_holder", "qris_image_url"],
+                      "properties": {
+                        "bank_name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "account_number": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "account_holder": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "qris_image_url": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "can_claim": {
+                      "type": "boolean"
+                    },
+                    "pending_claim": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "months",
+                            "amount",
+                            "transferred_on",
+                            "sender_name",
+                            "sender_bank",
+                            "has_proof",
+                            "status",
+                            "reject_reason_public",
+                            "created_at",
+                            "decided_at"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "months": {
+                              "type": "integer"
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "transferred_on": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "sender_name": {
+                              "type": "string"
+                            },
+                            "sender_bank": {
+                              "type": "string"
+                            },
+                            "has_proof": {
+                              "type": "boolean"
+                            },
+                            "status": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["pending"]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": ["accepted"]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": ["rejected"]
+                                }
+                              ]
+                            },
+                            "reject_reason_public": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "decided_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claims": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "months",
+                          "amount",
+                          "transferred_on",
+                          "sender_name",
+                          "sender_bank",
+                          "has_proof",
+                          "status",
+                          "reject_reason_public",
+                          "created_at",
+                          "decided_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "months": {
+                            "type": "integer"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "transferred_on": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "sender_name": {
+                            "type": "string"
+                          },
+                          "sender_bank": {
+                            "type": "string"
+                          },
+                          "has_proof": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["pending"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["accepted"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["rejected"]
+                              }
+                            ]
+                          },
+                          "reject_reason_public": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "decided_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "kind",
+                          "days",
+                          "months",
+                          "amount",
+                          "paid_on",
+                          "receipt_number",
+                          "reason_public",
+                          "trial_ends_at",
+                          "paid_until",
+                          "free_until",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["trial_started"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["days_added"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["payment_recorded"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["paused"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["resumed"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["dates_corrected"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["ended"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["reactivated"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["claim_rejected"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["free_started"]
+                              },
+                              {
+                                "type": "string",
+                                "enum": ["free_ended"]
+                              }
+                            ]
+                          },
+                          "days": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "months": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "paid_on": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "receipt_number": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reason_public": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "trial_ends_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "paid_until": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "free_until": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

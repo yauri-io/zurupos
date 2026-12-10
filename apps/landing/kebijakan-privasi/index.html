@@ -70,7 +70,7 @@
         <div class="wrap">
           <p class="crumbs"><a href="/">ZuruPOS</a> / Kebijakan privasi</p>
           <h1>Kebijakan privasi</h1>
-          <p class="doc-date">Berlaku sejak 2 Desember 2026.</p>
+          <p class="doc-date">Berlaku sejak 2 Desember 2026. Diperbarui 10 Desember 2026.</p>
         </div>
       </section>
 
@@ -180,8 +180,26 @@
           paling lama 30 menit, lalu dibuang.
         </p>
 
-        <h3>Komunikasi dan tagihan</h3>
-        <p>Pesan WhatsApp dan email yang Anda kirim ke kami, serta tagihan dan bukti pembayaran langganan.</p>
+        <h3>Langganan dan pembayaran</h3>
+        <p>
+          Tanggal masa uji dan masa bayar, status langganan, dan kode referensi transfer kedai. Saat Anda
+          melapor sudah transfer (<em>Saya sudah transfer</em>), kami mencatat jumlah bulan, nominal, tanggal
+          transfer, nama pengirim, nama bank pengirim, dan foto bukti transfer jika Anda mengunggahnya. Foto
+          ini bisa memperlihatkan nama dan nomor rekening, jadi disimpan terpisah dari foto menu, tidak pernah
+          bisa dibuka publik, dan hanya kami lihat untuk mencocokkan pembayaran. Data EXIF, termasuk lokasi
+          GPS, dihapus saat diunggah. Kami juga mencatat pembayaran yang kami terima dan nomor kuitansinya.
+        </p>
+
+        <h3>Hitungan pemakaian</h3>
+        <p>
+          Per kedai per hari: jumlah pesanan lunas dan dibatalkan, waktu pesanan pertama dan terakhir, jumlah
+          staf yang masuk di kasir, dan kapan perangkat kasir terakhir terhubung. Hitungan ini tanpa nominal
+          penjualan, tanpa nama menu, dan tanpa nama staf. Kami memakainya untuk melihat apakah kedai masih
+          memakai ZuruPOS dan perlu dibantu.
+        </p>
+
+        <h3>Komunikasi</h3>
+        <p>Pesan WhatsApp dan email yang Anda kirim ke kami.</p>
 
         <h3>Data teknis</h3>
         <ul>
@@ -218,9 +236,14 @@
           </li>
           <li>
             <strong>Mengirim email layanan:</strong> atur ulang kata sandi, undangan manajer, pemberitahuan
-            stok menipis, dan ringkasan harian atau mingguan. Ringkasan bisa dimatikan di pengaturan.
+            stok menipis, ringkasan harian atau mingguan, dan pengingat langganan (masa uji atau masa bayar
+            akan habis, belum dibayar, dijeda, berakhir). Ringkasan bisa dimatikan di pengaturan.
           </li>
-          <li><strong>Membantu Anda</strong> saat Anda menghubungi kami, dan mengurus tagihan langganan.</li>
+          <li>
+            <strong>Mengurus langganan:</strong> mencocokkan laporan transfer dengan mutasi rekening kami,
+            mencatat pembayaran, dan melihat hitungan pemakaian untuk membantu kedai yang kesulitan.
+          </li>
+          <li><strong>Membantu Anda</strong> saat Anda menghubungi kami.</li>
           <li>
             <strong>Menjaga keamanan:</strong> membatasi percobaan masuk, memeriksa penyalahgunaan, dan
             memperbaiki galat.
@@ -254,7 +277,8 @@
                 <td>Cloudflare</td>
                 <td>
                   Jaringan dan pengamanan situs, verifikasi di halaman masuk (Turnstile), statistik situs,
-                  serta penyimpanan cadangan database, foto menu online, dan berkas unduhan.
+                  serta penyimpanan cadangan database, foto menu online, berkas unduhan, dan foto bukti
+                  transfer (di tempat terpisah yang tidak bisa dibuka publik).
                 </td>
               </tr>
               <tr>
@@ -312,8 +336,12 @@
             lambat 90 hari setelah dibuat.
           </li>
           <li>
-            <strong>Tagihan dan bukti bayar langganan:</strong> disimpan selama diwajibkan peraturan
-            perpajakan.
+            <strong>Foto bukti transfer:</strong> dihapus 90 hari setelah laporan transfernya kami terima atau
+            tolak.
+          </li>
+          <li>
+            <strong>Catatan pembayaran langganan</strong> (tanggal, nominal, nomor kuitansi): disimpan selama
+            diwajibkan peraturan perpajakan.
           </li>
           <li><strong>Log server:</strong> diputar otomatis dan hanya disimpan sebentar.</li>
         </ul>

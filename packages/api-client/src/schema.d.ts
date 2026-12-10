@@ -5617,6 +5617,246 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/billing': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              subscription: {
+                status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
+                /** Format: date */
+                today: string
+                coverage_end: string | null
+                free_until: string | null
+                pause_from: string | null
+                ends_from: string | null
+                delete_after: string | null
+                days_left: number | null
+                days_until_pause: number | null
+                days_until_end: number | null
+              }
+              reference_code: string
+              price: {
+                monthly: number
+                yearly: number | null
+              }
+              transfer: {
+                bank_name: string | null
+                account_number: string | null
+                account_holder: string | null
+                qris_image_url: string | null
+              }
+              can_claim: boolean
+              pending_claim: {
+                /** Format: uuid */
+                id: string
+                months: number
+                amount: number
+                /** Format: date */
+                transferred_on: string
+                sender_name: string
+                sender_bank: string
+                has_proof: boolean
+                status: 'pending' | 'accepted' | 'rejected'
+                reject_reason_public: string | null
+                /** Format: date-time */
+                created_at: string
+                decided_at: string | null
+              } | null
+              claims: {
+                /** Format: uuid */
+                id: string
+                months: number
+                amount: number
+                /** Format: date */
+                transferred_on: string
+                sender_name: string
+                sender_bank: string
+                has_proof: boolean
+                status: 'pending' | 'accepted' | 'rejected'
+                reject_reason_public: string | null
+                /** Format: date-time */
+                created_at: string
+                decided_at: string | null
+              }[]
+              events: {
+                /** Format: uuid */
+                id: string
+                kind:
+                  | 'trial_started'
+                  | 'days_added'
+                  | 'payment_recorded'
+                  | 'paused'
+                  | 'resumed'
+                  | 'dates_corrected'
+                  | 'ended'
+                  | 'reactivated'
+                  | 'claim_rejected'
+                  | 'free_started'
+                  | 'free_ended'
+                days: number | null
+                months: number | null
+                amount: number | null
+                paid_on: string | null
+                receipt_number: string | null
+                reason_public: string | null
+                trial_ends_at: string | null
+                paid_until: string | null
+                free_until: string | null
+                /** Format: date-time */
+                created_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/billing/claims': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              subscription: {
+                status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
+                /** Format: date */
+                today: string
+                coverage_end: string | null
+                free_until: string | null
+                pause_from: string | null
+                ends_from: string | null
+                delete_after: string | null
+                days_left: number | null
+                days_until_pause: number | null
+                days_until_end: number | null
+              }
+              reference_code: string
+              price: {
+                monthly: number
+                yearly: number | null
+              }
+              transfer: {
+                bank_name: string | null
+                account_number: string | null
+                account_holder: string | null
+                qris_image_url: string | null
+              }
+              can_claim: boolean
+              pending_claim: {
+                /** Format: uuid */
+                id: string
+                months: number
+                amount: number
+                /** Format: date */
+                transferred_on: string
+                sender_name: string
+                sender_bank: string
+                has_proof: boolean
+                status: 'pending' | 'accepted' | 'rejected'
+                reject_reason_public: string | null
+                /** Format: date-time */
+                created_at: string
+                decided_at: string | null
+              } | null
+              claims: {
+                /** Format: uuid */
+                id: string
+                months: number
+                amount: number
+                /** Format: date */
+                transferred_on: string
+                sender_name: string
+                sender_bank: string
+                has_proof: boolean
+                status: 'pending' | 'accepted' | 'rejected'
+                reject_reason_public: string | null
+                /** Format: date-time */
+                created_at: string
+                decided_at: string | null
+              }[]
+              events: {
+                /** Format: uuid */
+                id: string
+                kind:
+                  | 'trial_started'
+                  | 'days_added'
+                  | 'payment_recorded'
+                  | 'paused'
+                  | 'resumed'
+                  | 'dates_corrected'
+                  | 'ended'
+                  | 'reactivated'
+                  | 'claim_rejected'
+                  | 'free_started'
+                  | 'free_ended'
+                days: number | null
+                months: number | null
+                amount: number | null
+                paid_on: string | null
+                receipt_number: string | null
+                reason_public: string | null
+                trial_ends_at: string | null
+                paid_until: string | null
+                free_until: string | null
+                /** Format: date-time */
+                created_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {

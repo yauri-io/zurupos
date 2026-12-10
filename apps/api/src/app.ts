@@ -33,6 +33,9 @@ import { localMediaRoutes } from './media/serve.js'
 import { onlineMenuRoutes } from './modules/online-menu/routes.js'
 import { publicMenuRoutes } from './modules/public-menu/routes.js'
 import type { MediaStore } from './media/store.js'
+import { createPrivateStore } from './media/create-private-store.js'
+import type { PrivateStore } from './media/private-store.js'
+import { billingRoutes } from './modules/billing/routes.js'
 
 export type AppDeps = {
   config: Config
@@ -42,6 +45,8 @@ export type AppDeps = {
   turnstile?: TurnstileVerifier | null
   // Online menu images (SPEC §12.7). Tests may pass a store that fails on purpose.
   media?: MediaStore
+  // Transfer receipt photos (SPEC §19.7), never the public media store.
+  privateMedia?: PrivateStore
 }
 
 // Never log secrets: PINs, passwords and tokens are redacted wherever they appear.
@@ -58,6 +63,7 @@ export const buildApp = async ({
   limiters = createLimiters(),
   turnstile = config.turnstileSecretKey ? createTurnstileVerifier(config.turnstileSecretKey) : null,
   media = createMediaStore(config.media),
+  privateMedia = createPrivateStore(config.privateMedia),
 }: AppDeps): Promise<App> => {
   const app = Fastify({
     logger: config.nodeEnv === 'test' ? false : { level: config.logLevel, redact: REDACT },
@@ -127,6 +133,7 @@ export const buildApp = async ({
       await v1.register(reportRoutes)
       await v1.register(onlineMenuRoutes, { media, menuBaseUrl: config.menuPublicBaseUrl })
       await v1.register(publicMenuRoutes, { db, limiters, media })
+      await v1.register(billingRoutes, { privateMedia, billing: config.billing })
     },
     { prefix: '/v1' },
   )

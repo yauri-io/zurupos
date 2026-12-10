@@ -40,7 +40,12 @@ const looksLikeAcceptedImage = (buf: Buffer): boolean => {
 const open = (input: Buffer) =>
   sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, pages: 1, failOn: 'warning' })
 
-export const processImage = async (input: Buffer, purpose: MediaPurpose): Promise<ProcessedImage> => {
+export const processImage = (input: Buffer, purpose: MediaPurpose): Promise<ProcessedImage> =>
+  processImageAt(input, VARIANT_SIZES[purpose])
+
+// The same pipeline for any list of long-side sizes, small first (e.g. the one
+// size of a private transfer receipt photo, SPEC §19.7).
+export const processImageAt = async (input: Buffer, sizes: readonly number[]): Promise<ProcessedImage> => {
   if (input.length === 0 || !looksLikeAcceptedImage(input)) throw notAnImage()
   let meta: Metadata
   try {
@@ -59,7 +64,7 @@ export const processImage = async (input: Buffer, purpose: MediaPurpose): Promis
   const base = open(input).rotate()
   const variants: Variant[] = []
   try {
-    for (const size of VARIANT_SIZES[purpose]) {
+    for (const size of sizes) {
       const { data, info } = await base
         .clone()
         .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })

@@ -79,6 +79,17 @@ The public menu (SPEC §12.7) is the `menu` service behind Caddy at `MENU_DOMAIN
 
 The menu app sends its own Content-Security-Policy with a fresh nonce per page (Nuxt's two inline scripts need it), so Caddy deliberately sets none for `menu.`, and no `X-Robots-Tag`: the page is meant to be found.
 
+### Subscriptions: a private R2 bucket and the bank details (before the first update with B2)
+
+From milestone B2 owners can send a photo of their transfer receipt (SPEC §19.7). Those photos show account names and numbers, so they go to a **private** bucket, never `zurupos-media`, and the API **refuses to start** without its settings (in production `MEDIA_PRIVATE_DRIVER` defaults to `s3`):
+
+1. **Create bucket** `zurupos-private`, location hint *Asia-Pacific*. Leave *Public access* off, connect **no** custom domain and leave the `r2.dev` URL off.
+2. **Create API token**: *Object Read & Write*, only on `zurupos-private`.
+3. In `deploy/.env.prod`: `MEDIA_PRIVATE_S3_ENDPOINT` (the same host-only endpoint), `MEDIA_PRIVATE_S3_BUCKET=zurupos-private`, `MEDIA_PRIVATE_S3_ACCESS_KEY_ID`, `MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY`. The API refuses to start if this is the public media bucket.
+4. Also in `deploy/.env.prod`: `BILLING_BANK_NAME`, `BILLING_ACCOUNT_NUMBER`, `BILLING_ACCOUNT_HOLDER`, optionally `BILLING_QRIS_IMAGE_URL` (a static QRIS image, e.g. on `dl.zurupos.com`) and `BILLING_YEARLY_PRICE`. These never go in git. Empty values make the *Langganan* page ask the owner to contact us instead.
+
+B2 starts refusing paused and ended shops, and every shop that existed before B1 has a trial ending 14 days after B1 was deployed. Deploy B2 together with B3 (the operator console), so those dates can be corrected first (D-103).
+
 ## 4. Server setup (once)
 
 The server needs Docker with the Compose plugin and a checkout of this repository in `~/zurupos`.

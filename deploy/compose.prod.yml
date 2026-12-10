@@ -94,8 +94,22 @@ services:
       MEDIA_S3_ACCESS_KEY_ID: ${MEDIA_S3_ACCESS_KEY_ID:-}
       MEDIA_S3_SECRET_ACCESS_KEY: ${MEDIA_S3_SECRET_ACCESS_KEY:-}
       MENU_PUBLIC_BASE_URL: ${MENU_PUBLIC_BASE_URL:?set MENU_PUBLIC_BASE_URL}
+      # Transfer receipt photos (SPEC §19.7): a private R2 bucket; the local
+      # driver (rehearsal) keeps them in their own volume, which nothing serves.
+      MEDIA_PRIVATE_DRIVER: ${MEDIA_PRIVATE_DRIVER:-s3}
+      MEDIA_PRIVATE_LOCAL_DIR: /data/private-media
+      MEDIA_PRIVATE_S3_ENDPOINT: ${MEDIA_PRIVATE_S3_ENDPOINT:-}
+      MEDIA_PRIVATE_S3_BUCKET: ${MEDIA_PRIVATE_S3_BUCKET:-}
+      MEDIA_PRIVATE_S3_ACCESS_KEY_ID: ${MEDIA_PRIVATE_S3_ACCESS_KEY_ID:-}
+      MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY: ${MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY:-}
+      BILLING_BANK_NAME: ${BILLING_BANK_NAME:-}
+      BILLING_ACCOUNT_NUMBER: ${BILLING_ACCOUNT_NUMBER:-}
+      BILLING_ACCOUNT_HOLDER: ${BILLING_ACCOUNT_HOLDER:-}
+      BILLING_QRIS_IMAGE_URL: ${BILLING_QRIS_IMAGE_URL:-}
+      BILLING_YEARLY_PRICE: ${BILLING_YEARLY_PRICE:-}
     volumes:
       - media:/data/media
+      - private-media:/data/private-media
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4000/healthz >/dev/null || exit 1']
       interval: 10s
@@ -235,5 +249,6 @@ services:
 volumes:
   pgdata:
   media:
+  private-media:
   caddy_data:
   caddy_config:

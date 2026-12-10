@@ -1,4 +1,5 @@
 // Validated runtime configuration. Every variable is documented in .env.example.
+import { resolve, sep } from 'node:path'
 
 export type EmailProvider = 'smtp' | 'resend'
 
@@ -26,6 +27,26 @@ export type MediaConfig = {
     | undefined
 }
 
+// Private uploads (SPEC §19.7): transfer receipt photos show account names and
+// numbers, so they never go near the public media bucket, domain or /media.
+// `local` writes into a folder nothing serves; `s3` into a bucket of its own.
+export type PrivateMediaConfig = {
+  driver: 'local' | 's3'
+  localDir: string | undefined
+  s3: { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string } | undefined
+}
+
+// Where owners pay (SPEC §19.7, D-100). Shown on the Langganan page; empty
+// values show "ask us" there instead. The yearly price isn't in the public repo
+// (D-058), so it lives here too; without it no yearly claim is possible.
+export type BillingConfig = {
+  bankName: string | null
+  accountNumber: string | null
+  accountHolder: string | null
+  qrisImageUrl: string | null
+  yearlyPrice: bigint | null
+}
+
 export type Config = {
   nodeEnv: 'development' | 'test' | 'production'
   // Build version (D-057), baked into the image by deploy/prod.sh; 'dev' elsewhere.
@@ -50,6 +71,8 @@ export type Config = {
   }
   sentry: SentryConfig
   media: MediaConfig
+  privateMedia: PrivateMediaConfig
+  billing: BillingConfig
   // Base of the public menu address, `<base>/<slug>` (SPEC §12.7), no trailing slash.
   menuPublicBaseUrl: string
 }
@@ -138,6 +161,49 @@ export const loadMedia = (env: Env): MediaConfig => {
   }
 }
 
+export const loadPrivateMedia = (env: Env, media: MediaConfig): PrivateMediaConfig => {
+  const driver = oneOf(env, 'MEDIA_PRIVATE_DRIVER', ['local', 's3'] as const, 'local')
+  if (driver === 'local') {
+    const localDir = required(env, 'MEDIA_PRIVATE_LOCAL_DIR')
+    if (media.driver === 'local' && media.localDir) {
+      const pub = resolve(media.localDir)
+      const priv = resolve(localDir)
+      // The public folder is served under /media: the private one must not be in it.
+      if (priv === pub || priv.startsWith(`${pub}${sep}`) || pub.startsWith(`${priv}${sep}`)) {
+        throw new Error('MEDIA_PRIVATE_LOCAL_DIR must be outside MEDIA_LOCAL_DIR (and not contain it)')
+      }
+    }
+    return { driver, localDir, s3: undefined }
+  }
+  const s3 = {
+    endpoint: baseUrl(env, 'MEDIA_PRIVATE_S3_ENDPOINT'),
+    bucket: required(env, 'MEDIA_PRIVATE_S3_BUCKET'),
+    accessKeyId: required(env, 'MEDIA_PRIVATE_S3_ACCESS_KEY_ID'),
+    secretAccessKey: required(env, 'MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY'),
+  }
+  if (media.s3 && media.s3.bucket === s3.bucket && media.s3.endpoint === s3.endpoint) {
+    throw new Error('MEDIA_PRIVATE_S3_BUCKET must not be the public media bucket')
+  }
+  return { driver, localDir: undefined, s3 }
+}
+
+const textOrNull = (env: Env, key: string): string | null => env[key]?.trim() || null
+
+export const loadBilling = (env: Env): BillingConfig => {
+  const yearly = textOrNull(env, 'BILLING_YEARLY_PRICE')
+  if (yearly !== null && !/^[1-9][0-9]{0,11}$/.test(yearly)) {
+    throw new Error('Env var BILLING_YEARLY_PRICE must be whole rupiah, e.g. 1200000')
+  }
+  const qris = textOrNull(env, 'BILLING_QRIS_IMAGE_URL')
+  return {
+    bankName: textOrNull(env, 'BILLING_BANK_NAME'),
+    accountNumber: textOrNull(env, 'BILLING_ACCOUNT_NUMBER'),
+    accountHolder: textOrNull(env, 'BILLING_ACCOUNT_HOLDER'),
+    qrisImageUrl: qris === null ? null : baseUrl(env, 'BILLING_QRIS_IMAGE_URL'),
+    yearlyPrice: yearly === null ? null : BigInt(yearly),
+  }
+}
+
 export const loadSentry = (env: Env, fallbackEnvironment: string): SentryConfig => ({
   dsn: env['SENTRY_DSN'] || undefined,
   environment: optional(env, 'SENTRY_ENVIRONMENT', fallbackEnvironment),
@@ -182,6 +248,7 @@ export const loadSchedulerConfig = (env: Env = process.env): SchedulerConfig => 
 
 export const loadConfig = (env: Env = process.env): Config => {
   const nodeEnv = oneOf(env, 'NODE_ENV', ['development', 'test', 'production'] as const, 'development')
+  const media = loadMedia(env)
   const config: Config = {
     nodeEnv,
     version: optional(env, 'ZURU_VERSION', 'dev'),
@@ -198,7 +265,9 @@ export const loadConfig = (env: Env = process.env): Config => {
     turnstileSecretKey: env['TURNSTILE_SECRET_KEY'] || undefined,
     email: loadEmail(env),
     sentry: loadSentry(env, nodeEnv),
-    media: loadMedia(env),
+    media,
+    privateMedia: loadPrivateMedia(env, media),
+    billing: loadBilling(env),
     menuPublicBaseUrl: baseUrl(env, 'MENU_PUBLIC_BASE_URL'),
   }
   return config

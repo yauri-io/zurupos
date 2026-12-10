@@ -64,8 +64,17 @@ services:
       MEDIA_LOCAL_DIR: /data/media
       MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:4000/media}
       MENU_PUBLIC_BASE_URL: ${MENU_PUBLIC_BASE_URL:-http://localhost:3001}
+      # Transfer receipt photos (SPEC §19.7): their own volume, never served.
+      MEDIA_PRIVATE_DRIVER: local
+      MEDIA_PRIVATE_LOCAL_DIR: /data/private-media
+      BILLING_BANK_NAME: ${BILLING_BANK_NAME:-Bank Contoh}
+      BILLING_ACCOUNT_NUMBER: ${BILLING_ACCOUNT_NUMBER:-0000000000}
+      BILLING_ACCOUNT_HOLDER: ${BILLING_ACCOUNT_HOLDER:-ZuruPOS (contoh)}
+      BILLING_QRIS_IMAGE_URL: ${BILLING_QRIS_IMAGE_URL:-}
+      BILLING_YEARLY_PRICE: ${BILLING_YEARLY_PRICE:-}
     volumes:
       - media:/data/media
+      - private-media:/data/private-media
     ports:
       - '${API_PORT:-4000}:4000'
     depends_on:
@@ -146,3 +155,4 @@ services:
 volumes:
   pgdata:
   media:
+  private-media:
