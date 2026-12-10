@@ -423,3 +423,19 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Tests: API 1144, all pass (incl. the Mailpit test; RLS suite with `billing_email_runs`); dashboard unit 127; e2e `billing` (375 px), and `menu-setup`, `online-menu`, `signup`, `build-menu`, `reports-pages`, `version` re-run with the banner layout; `public-menu` not run (needs the menu app on :3001). Landing 30. Postgres 16 in the agent's sandbox (CI uses 17). **Cashier tests not run** (no Flutter SDK in the sandbox).
 - Known issues / not in B2: the *payment recorded* (*kuitansi*, needs the legal entity's name and address) and *claim rejected* emails, the 90-day photo deletion, *Gratiskan*/*Akhiri gratis* and *Turunkan menu online* come with the operator actions in B3. Until then a shop is made free, or its menu taken down, with a one-off SQL step. Deploy B2 together with B3: shops that existed before B1 have trials ending 14 days after B1 is deployed.
 
+
+### B3 Subscriptions: the operator console — 2026-12-10 (local; deploying with B2)
+- Done (SPEC §19.5, §19.6, §19.8, D-104):
+  - **Role `zuru_operator`** (`db/init/01-operator-role.sh`, migration `20261211100000_operator_role`): the §19.5 grants and `operator_access` policies, receipt numbering and digest tables, nullable `outbox.tenant_id` for digests only; isolation suite additions.
+  - **Operator API** (`pnpm --filter @zurupos/api operator`, :4100, `/op/v1`): email + password + TOTP sign-in, 12-hour Strict cookie, CSRF header and origin, rate limits; Ringkasan, Toko, Detail toko; the actions (add days, record payment with *kuitansi*, pause, resume, correct dates, end, *Gratiskan*, *Akhiri gratis*, yearly offer, *Turunkan menu online*), each with a before/after event and the owner's email; the claim queue with receipt photos and *Tolak*; invites.
+  - **Invite signup:** works with `SIGNUP_ENABLED=false`; the dashboard's signup page reads `?undangan=`.
+  - **Jobs** in the operator process: daily/weekly digests to `OPERATOR_EMAIL`, receipt photos deleted 90 days after the decision. **Deletion** of an ended shop's data from the server (`deploy/ops.sh delete-shop`).
+  - **Console** `apps/operator` (:3002 locally, `ops.zurupos.com`), Bahasa and English.
+  - Deploy: services `operator` and `operator-web`, Caddy `ops.` site, `deploy/ops.sh operator-role|operator-create|delete-shop`, DEPLOY.md "Operator console". CI job for the console.
+- Run:
+  - `pnpm db:migrate && pnpm db:migrate:test` (an existing volume needs the role first: `docker compose exec postgres sh /docker-entrypoint-initdb.d/01-operator-role.sh`)
+  - `pnpm --filter @zurupos/api test test/operator test/billing test/rls`
+  - console: `pnpm --filter @zurupos/api operator` + `pnpm --filter @zurupos/operator dev`; an account with `OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com`
+  - e2e: `pnpm --filter @zurupos/operator test:e2e` (API, operator API, dashboard and console running)
+- Tests: API 1224, all pass (operator: TOTP 8, auth 21, actions 19, invites 4, jobs 5, deletion 4; RLS 410). Dashboard unit 127, e2e `signup` and `billing` re-run; console unit 2, e2e invite → signup → claim → accept → active. Lint, typecheck, `format:check` clean; API client regenerated (signup `invite`). Landing 30. Postgres 16 in the agent's sandbox (CI uses 17).
+- Known issues / not in B3: promoters and commissions (B4); the invite's promoter can only be set by SQL until then. The *kuitansi* names "ZuruPOS" until the legal entity exists (`BILLING_ENTITY_*`). Digests for a day the job missed entirely are not caught up.

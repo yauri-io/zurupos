@@ -58,6 +58,7 @@ db/            migrations (dbmate, plain SQL) + seeds
 apps/api/      Fastify + Kysely API (TypeScript)
 apps/dashboard/ Nuxt 4 + Nuxt UI owner dashboard
 apps/cashier/  Flutter Android cashier app
+apps/operator/ Nuxt 4 operator console (SPEC §19.8)
 packages/      generated API client(s)
 ```
 
@@ -70,7 +71,8 @@ Keep this section current. Flutter SDK on this machine: `/Volumes/PBox/sdk/flutt
 cp .env.example .env
 pnpm install
 
-# Whole stack (postgres :55432, migrate, mailpit :8025, api :4000, worker, scheduler, dashboard :3000, menu :3001)
+# Whole stack (postgres :55432, migrate, mailpit :8025, api :4000, worker, scheduler, dashboard :3000, menu :3001,
+# operator API + console :3002)
 docker compose up -d --build --wait
 docker compose down            # stop (add -v to wipe the database volume)
 
@@ -80,6 +82,12 @@ pnpm db:migrate                # dev db `zuru`, as zuru_migrator
 pnpm --filter @zurupos/api dev
 pnpm --filter @zurupos/api worker   # outbox worker (sends email to Mailpit)
 pnpm --filter @zurupos/api scheduler   # report email scheduler (daily/weekly summaries, SPEC §12.6)
+pnpm --filter @zurupos/api operator    # operator API :4100 (SPEC §19.8), with digests and photo cleanup
+pnpm --filter @zurupos/operator dev    # operator console http://localhost:3002 (proxies /op/* to :4100)
+OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com   # operator account; prints the TOTP setup key
+pnpm --filter @zurupos/api operator:delete-shop <tenant-id> <operator-email> [--force]   # ended shop's data (D-104)
+# An existing database volume needs the operator role once (a new one gets it at init):
+docker compose exec postgres sh /docker-entrypoint-initdb.d/01-operator-role.sh
 
 # Migrations (dbmate, plain SQL in db/migrations)
 pnpm db:new <name>             # new migration file
@@ -95,6 +103,7 @@ pnpm --filter @zurupos/api test test/orders test/stock test/worker  # M3: orders
 pnpm --filter @zurupos/api test test/scheduler test/reports  # R1–R3: reports and report emails
 pnpm --filter @zurupos/api test test/online-menu test/media  # O1: online menu, uploads, image pipeline
 pnpm --filter @zurupos/api test test/public-menu test/rls     # O2: public menu read, preview, sixth definer function
+pnpm --filter @zurupos/api test test/operator test/billing test/rls   # B1–B3: subscriptions, operator API, isolation
 pnpm --filter @zurupos/api test test/billing test/rls test/orders  # B1: subscriptions, status, usage counts
 pnpm --filter @zurupos/api test test/billing test/scheduler test/media  # B2: enforcement, claims, private photos, reminders
 python3 apps/api/scripts/pricing-cases.py # regenerate pricing fixtures (never edit by hand)
@@ -108,6 +117,10 @@ pnpm --filter @zurupos/dashboard build
 pnpm --filter @zurupos/dashboard test     # unit tests (formatters)
 pnpm --filter @zurupos/dashboard test:e2e e2e/<file>.spec.ts  # one spec, Playwright vs the running stack (installed Chrome)
 pnpm --filter @zurupos/dashboard test:e2e:each  # whole suite, one spec per API restart (signup limit)
+
+# Operator console (apps/operator)
+pnpm --filter @zurupos/operator test     # unit tests (formatters)
+pnpm --filter @zurupos/operator test:e2e # invite → signup → claim → accept → active (API, operator, dashboard, console running)
 
 # API client types (after changing routes/schemas; CI checks they're current)
 pnpm api:client
