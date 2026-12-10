@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { writeAudit } from '../../audit/audit.js'
+import { startTrial } from '../../billing/subscription.js'
 import { DASHBOARD_SESSION_TTL_MS, PASSWORD_RESET_TTL_MS } from '../../auth/constants.js'
 import type { AuthContext } from '../../auth/context.js'
 import { verifyCredentials } from '../../auth/credentials.js'
@@ -28,7 +29,8 @@ const createDashboardSession = async (trx: Tx, tenantId: string, userId: string)
   return token
 }
 
-// Signup creates the tenant inside its own fresh tenant context (D-017).
+// Signup creates the tenant inside its own fresh tenant context (D-017), with
+// its trial subscription and trial_started event (SPEC §19.6).
 export const signup = async (
   db: Database,
   input: {
@@ -51,6 +53,7 @@ export const signup = async (
       pin_hash: input.pinHash,
       locale: input.locale,
     })
+    await startTrial(trx, tenantId)
     await writeAudit(trx, {
       tenantId,
       actorUserId: owner.id,
