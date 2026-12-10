@@ -38,6 +38,26 @@ export interface AuditLog {
   updated_at: Generated<Timestamp>
 }
 
+export interface BillingEvents {
+  actor_operator_id: string | null
+  after: Json
+  amount: bigint | null
+  bank_reference: string | null
+  before: Json | null
+  claim_id: string | null
+  created_at: Generated<Timestamp>
+  days: number | null
+  id: Generated<string>
+  kind: string
+  months: number | null
+  note_internal: string | null
+  paid_on: string | null
+  reason_public: string | null
+  receipt_number: string | null
+  tenant_id: string
+  updated_at: Generated<Timestamp>
+}
+
 export interface Categories {
   archived_at: Timestamp | null
   created_at: Generated<Timestamp>
@@ -223,6 +243,38 @@ export interface ModifierOptions {
   updated_at: Generated<Timestamp>
 }
 
+export interface OperatorLog {
+  action: string
+  created_at: Generated<Timestamp>
+  data: Generated<Json>
+  id: Generated<string>
+  operator_id: string
+  tenant_id: string | null
+  tenant_name: string | null
+  updated_at: Generated<Timestamp>
+}
+
+export interface Operators {
+  created_at: Generated<Timestamp>
+  email: string
+  id: Generated<string>
+  is_active: Generated<boolean>
+  password_hash: string
+  totp_secret_enc: Buffer
+  updated_at: Generated<Timestamp>
+}
+
+export interface OperatorSessions {
+  created_at: Generated<Timestamp>
+  expires_at: Timestamp
+  id: Generated<string>
+  last_used_at: Generated<Timestamp>
+  operator_id: string
+  revoked_at: Timestamp | null
+  token_hash: Buffer
+  updated_at: Generated<Timestamp>
+}
+
 export interface OrderCounters {
   business_date: string
   created_at: Generated<Timestamp>
@@ -339,6 +391,24 @@ export interface PasswordResets {
   user_id: string
 }
 
+export interface PaymentClaims {
+  amount: bigint
+  created_at: Generated<Timestamp>
+  created_by_user_id: string
+  decided_at: Timestamp | null
+  decided_by_operator_id: string | null
+  id: Generated<string>
+  months: number
+  proof_media_key: string | null
+  reject_reason_public: string | null
+  sender_bank: string
+  sender_name: string
+  status: Generated<string>
+  tenant_id: string
+  transferred_on: string
+  updated_at: Generated<Timestamp>
+}
+
 export interface Payments {
   amount: bigint
   created_at: Generated<Timestamp>
@@ -397,6 +467,20 @@ export interface Sessions {
   user_id: string
 }
 
+export interface SignupInvites {
+  created_at: Generated<Timestamp>
+  created_by_operator_id: string
+  expires_at: Timestamp
+  id: Generated<string>
+  promoter_id: string | null
+  revoked_at: Timestamp | null
+  token_hash: Buffer
+  trial_days: Generated<number>
+  updated_at: Generated<Timestamp>
+  used_at: Timestamp | null
+  used_by_tenant_id: string | null
+}
+
 export interface StockMovements {
   balance_after: Numeric
   counted_qty: Numeric | null
@@ -411,6 +495,33 @@ export interface StockMovements {
   total_cost: bigint | null
   type: string
   unit_cost: Numeric
+  updated_at: Generated<Timestamp>
+}
+
+export interface Subscriptions {
+  created_at: Generated<Timestamp>
+  ended_at: Timestamp | null
+  paid_until: string | null
+  pause_reason_public: string | null
+  paused_manually_at: Timestamp | null
+  promoter_id: string | null
+  reference_code: string
+  tenant_id: string
+  trial_ends_at: string
+  updated_at: Generated<Timestamp>
+  yearly_offered: Generated<boolean>
+}
+
+export interface TenantDailyStats {
+  business_date: string
+  created_at: Generated<Timestamp>
+  first_order_at: Timestamp | null
+  last_device_seen_at: Timestamp | null
+  last_order_at: Timestamp | null
+  orders_paid: Generated<number>
+  orders_voided: Generated<number>
+  staff_logins: Generated<number>
+  tenant_id: string
   updated_at: Generated<Timestamp>
 }
 
@@ -456,6 +567,7 @@ export interface Users {
 
 export interface DB {
   audit_log: AuditLog
+  billing_events: BillingEvents
   categories: Categories
   devices: Devices
   discounts: Discounts
@@ -471,18 +583,25 @@ export interface DB {
   modifier_groups: ModifierGroups
   modifier_option_effects: ModifierOptionEffects
   modifier_options: ModifierOptions
+  operator_log: OperatorLog
+  operator_sessions: OperatorSessions
+  operators: Operators
   order_counters: OrderCounters
   order_line_modifiers: OrderLineModifiers
   order_lines: OrderLines
   orders: Orders
   outbox: Outbox
   password_resets: PasswordResets
+  payment_claims: PaymentClaims
   payments: Payments
   pin_attempts: PinAttempts
   recipe_lines: RecipeLines
   report_email_runs: ReportEmailRuns
   sessions: Sessions
+  signup_invites: SignupInvites
   stock_movements: StockMovements
+  subscriptions: Subscriptions
+  tenant_daily_stats: TenantDailyStats
   tenants: Tenants
   users: Users
 }

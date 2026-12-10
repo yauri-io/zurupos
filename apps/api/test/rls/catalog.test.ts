@@ -1,12 +1,20 @@
 // SPEC §3.6 #3, #4, #5 — catalog-level guarantees that hold for every table.
 import { afterAll, describe, expect, it } from 'vitest'
-import { DELETABLE_TABLES, TENANT_TABLES } from '../support/factories.js'
+import { DELETABLE_TABLES, NO_UPDATE_TABLES, TENANT_TABLES } from '../support/factories.js'
 import { appPool, workerPool } from '../support/pg.js'
 
 const pool = appPool(2)
 afterAll(() => pool.end())
 
-const SYSTEM_TABLES = ['outbox', 'schema_migrations']
+// §3.5, plus the operator tables of §19.4 (B1, D-101).
+const SYSTEM_TABLES = [
+  'operator_log',
+  'operator_sessions',
+  'operators',
+  'outbox',
+  'schema_migrations',
+  'signup_invites',
+]
 // D-024 lookups, tenants for auth.report_schedule (D-075), and the menu tables
 // for auth.find_public_menu (D-081).
 const AUTH_LOOKUP_TABLES = [
@@ -26,6 +34,14 @@ const DEFINER_FUNCTIONS = [
   'auth.find_session',
   'auth.report_schedule', // D-075
 ]
+// Restrictive INSERT policies narrowing what zuru_app may write (§19.4, D-101).
+const ZURU_APP_INSERT_LIMITS = [
+  { table: 'billing_events', name: 'trial_started_only' },
+  { table: 'subscriptions', name: 'signup_row_only' },
+]
+// Tables where zuru_app holds column privileges instead of table-wide ones
+// (§19.4); test/rls/billing.test.ts checks the columns.
+const COLUMN_GRANTED = ['billing_events', 'payment_claims']
 
 const publicTables = async () => {
   const { rows } = await pool.query<{ name: string; rls: boolean; force: boolean; owner: string }>(`
@@ -76,7 +92,7 @@ describe('§3.6 #3 — every table has RLS enabled and forced', () => {
     }
   })
 
-  it('the only other policies are the D-024 SELECT-only lookups for zuru_owner', async () => {
+  it('the only other policies are the D-024 lookups and the zuru_app insert limits', async () => {
     const { rows } = await pool.query<{
       table: string
       name: string
@@ -86,16 +102,24 @@ describe('§3.6 #3 — every table has RLS enabled and forced', () => {
     }>(`
       select tablename as table, policyname as name, cmd, roles::text[] as roles, permissive
       from pg_policies where schemaname = 'public' and policyname <> 'tenant_isolation'
-      order by tablename`)
-    expect(rows).toEqual(
-      AUTH_LOOKUP_TABLES.map((table) => ({
+      order by tablename, policyname`)
+    const expected = [
+      ...AUTH_LOOKUP_TABLES.map((table) => ({
         table,
         name: 'auth_definer_lookup',
         cmd: 'SELECT',
         roles: ['zuru_owner'],
         permissive: 'PERMISSIVE',
       })),
-    )
+      ...ZURU_APP_INSERT_LIMITS.map(({ table, name }) => ({
+        table,
+        name,
+        cmd: 'INSERT',
+        roles: ['zuru_app'],
+        permissive: 'RESTRICTIVE',
+      })),
+    ].sort((a, b) => a.table.localeCompare(b.table) || a.name.localeCompare(b.name))
+    expect(rows).toEqual(expected)
   })
 
   it('every view is security_invoker', async () => {
@@ -173,12 +197,13 @@ describe('§3.6 #4 — zuru_app cannot bypass RLS', () => {
       from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`)
     const privileges = Object.fromEntries(rows.map((r) => [r.table, r]))
     for (const table of TENANT_TABLES) {
-      const appendOnly = ['stock_movements', 'audit_log', 'report_email_runs'].includes(table)
+      const columnGranted = COLUMN_GRANTED.includes(table)
       expect(privileges[table], table).toEqual({
         table,
-        sel: true,
-        ins: true,
-        upd: !appendOnly,
+        // payment_claims is readable as a whole; billing_events minus note_internal.
+        sel: table !== 'billing_events',
+        ins: !columnGranted,
+        upd: !NO_UPDATE_TABLES.includes(table),
         del: DELETABLE_TABLES.includes(table),
         trunc: false,
       })
@@ -192,6 +217,26 @@ describe('§3.6 #4 — zuru_app cannot bypass RLS', () => {
       trunc: false,
     })
     expect(privileges['schema_migrations']).toMatchObject({ sel: false, ins: false, upd: false, del: false })
+    // Operator system tables (§19.4): none for zuru_app, except reading invites
+    // (and marking one used, a column privilege checked in billing.test.ts).
+    for (const table of ['operators', 'operator_sessions', 'operator_log']) {
+      expect(privileges[table], table).toEqual({
+        table,
+        sel: false,
+        ins: false,
+        upd: false,
+        del: false,
+        trunc: false,
+      })
+    }
+    expect(privileges['signup_invites']).toEqual({
+      table: 'signup_invites',
+      sel: true,
+      ins: false,
+      upd: false,
+      del: false,
+      trunc: false,
+    })
   })
 
   it('zuru_worker can only read and update the outbox', async () => {

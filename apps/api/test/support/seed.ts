@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
-import { FACTORIES, TENANT_TABLES, rowKey, type Refs } from './factories.js'
+import { FACTORIES, SIGNUP_TABLES, TENANT_TABLES, rowKey, type Refs } from './factories.js'
 import { inTx, insertRow } from './pg.js'
 
 export type SeededTenant = Refs & { tenant: string; marker: string }
@@ -21,7 +21,8 @@ export const seedTenant = async (pool: pg.Pool, label: string): Promise<SeededTe
 }
 
 // Adds one row to every tenant table (except `tenants`) for an existing tenant,
-// e.g. a shop created through the API, so leak checks cover every table.
+// e.g. a shop created through the API, so leak checks cover every table. A
+// one-per-shop row signup already made (SIGNUP_TABLES) is kept as it is.
 export const seedRowsForTenant = async (
   pool: pg.Pool,
   tenant: string,
@@ -31,6 +32,13 @@ export const seedRowsForTenant = async (
   await inTx(pool, tenant, async (client) => {
     for (const table of TENANT_TABLES) {
       if (table === 'tenants') continue
+      if (SIGNUP_TABLES.includes(table)) {
+        const own = await client.query(`select 1 from ${table} where tenant_id = $1`, [tenant])
+        if (own.rowCount) {
+          refs[table] = tenant
+          continue
+        }
+      }
       const row = FACTORIES[table](refs)
       await insertRow(client, table, row)
       refs[table] = rowKey(table, row)

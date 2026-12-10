@@ -34,6 +34,11 @@ export const TENANT_TABLES = [
   'menu_hours',
   'menu_gallery',
   'menu_views_daily',
+  // Subscriptions, B1 (SPEC §19.4).
+  'subscriptions',
+  'payment_claims',
+  'billing_events',
+  'tenant_daily_stats',
 ] as const
 
 export type TenantTable = (typeof TENANT_TABLES)[number]
@@ -46,6 +51,23 @@ export const TABLES_WITHOUT_ID: readonly TenantTable[] = [
   'menu_slugs',
   'menu_hours',
   'menu_views_daily',
+  'subscriptions',
+  'tenant_daily_stats',
+]
+
+// Tables with one row per shop that signup creates (B1); seeding an
+// API-created shop keeps its own row instead of adding another.
+export const SIGNUP_TABLES: readonly TenantTable[] = ['subscriptions']
+
+// Tables zuru_app may not UPDATE: the append-only ledgers, and the billing
+// tables whose facts and decisions only the operator changes (§19.4, D-101).
+export const NO_UPDATE_TABLES: readonly TenantTable[] = [
+  'stock_movements',
+  'audit_log',
+  'report_email_runs',
+  'subscriptions',
+  'payment_claims',
+  'billing_events',
 ]
 
 // D-015: the only tables zuru_app may DELETE from.
@@ -70,6 +92,9 @@ const ref = (refs: Refs, table: TenantTable): string => {
 
 const token = () => randomBytes(32)
 const future = () => new Date(Date.now() + 3_600_000)
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const referenceCode = () => `ZURU-${Array.from({ length: 4 }, () => CROCKFORD[randomInt(32)]).join('')}`
 
 // Each factory returns a fully valid row for `refs.tenant`, so an insert can only
 // fail because of RLS (D-023). Marker strings let API tests spot leaked data.
@@ -274,6 +299,37 @@ export const FACTORIES: Record<TenantTable, (refs: Refs) => Row> = {
     business_date: `2026-${String(randomInt(1, 13)).padStart(2, '0')}-${String(randomInt(1, 29)).padStart(2, '0')}`,
     source: 'qr',
     views: 1,
+  }),
+  // The row signup creates: the only kind zuru_app may insert (§19.4).
+  subscriptions: (r) => ({
+    tenant_id: r.tenant,
+    trial_ends_at: daysFromNow(14),
+    reference_code: referenceCode(),
+  }),
+  payment_claims: (r) => ({
+    id: randomUUID(),
+    tenant_id: r.tenant,
+    months: 1,
+    amount: 120000n,
+    transferred_on: '2026-12-01',
+    sender_name: `${r.marker} sender`,
+    sender_bank: 'BCA',
+    created_by_user_id: ref(r, 'users'),
+  }),
+  // The only kind zuru_app may insert (§19.4).
+  billing_events: (r) => ({
+    id: randomUUID(),
+    tenant_id: r.tenant,
+    kind: 'trial_started',
+    days: 14,
+    reason_public: `${r.marker} reason`,
+    after: { trial_ends_at: daysFromNow(14), paid_until: null },
+  }),
+  // A past year, so it never meets the row a login or order writes today.
+  tenant_daily_stats: (r) => ({
+    tenant_id: r.tenant,
+    business_date: `2025-${String(randomInt(1, 13)).padStart(2, '0')}-${String(randomInt(1, 29)).padStart(2, '0')}`,
+    orders_paid: 1,
   }),
 }
 

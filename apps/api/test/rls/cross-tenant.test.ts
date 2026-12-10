@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   DELETABLE_TABLES,
   FACTORIES,
+  NO_UPDATE_TABLES,
   TABLES_WITHOUT_ID,
   TENANT_TABLES,
   type TenantTable,
@@ -30,7 +31,6 @@ const targetB = (table: TenantTable): { where: string; param: string } => {
 const tenantColumn = (table: TenantTable) => (table === 'tenants' ? 'id' : 'tenant_id')
 
 const PERMISSION_DENIED = '42501'
-const APPEND_ONLY: readonly TenantTable[] = ['stock_movements', 'audit_log', 'report_email_runs']
 
 describe('tenant A context', () => {
   it.each(TENANT_TABLES)('%s: sees its own row and none of B', async (table) => {
@@ -62,7 +62,7 @@ describe('tenant A context', () => {
         })
         return { state, rowCount }
       })
-      if (APPEND_ONLY.includes(table)) expect(outcome.state).toBe(PERMISSION_DENIED)
+      if (NO_UPDATE_TABLES.includes(table)) expect(outcome.state).toBe(PERMISSION_DENIED)
       else expect(outcome).toEqual({ state: null, rowCount: 0 })
     },
   )
@@ -90,7 +90,7 @@ describe('tenant A context', () => {
     expect(state).toBe(RLS_VIOLATION)
   })
 
-  it.each(TENANT_TABLES.filter((t) => t !== 'tenants' && !APPEND_ONLY.includes(t)))(
+  it.each(TENANT_TABLES.filter((t) => t !== 'tenants' && !NO_UPDATE_TABLES.includes(t)))(
     '%s: moving an own row to tenant B fails the with check',
     async (table) => {
       const where = TABLES_WITHOUT_ID.includes(table) ? 'tenant_id = $1' : 'id = $1'
@@ -102,8 +102,8 @@ describe('tenant A context', () => {
     },
   )
 
-  it('append-only tables cannot be updated at all', async () => {
-    for (const table of APPEND_ONLY) {
+  it('append-only and operator-only tables cannot be updated at all', async () => {
+    for (const table of NO_UPDATE_TABLES) {
       const state = await inTx(pool, a.tenant, (c) =>
         sqlStateOf(c, () =>
           c.query(`update ${table} set updated_at = now() where tenant_id = $1`, [a.tenant]),

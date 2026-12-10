@@ -141,6 +141,7 @@ Every shop is a **tenant**. Every tenant-owned row has `tenant_id uuid not null`
 
 - `zuru_app` gets only `SELECT, INSERT, UPDATE` (and `DELETE` only where explicitly listed) on tenant tables, `USAGE` on sequences, `EXECUTE` on the `auth.*` functions in §3.4.
 - **Never** connect the API as `postgres`, as a superuser, or as the table owner. Superusers and table owners bypass RLS silently.
+- `zuru_operator` (§19.5), the operator console's role, arrives with milestone B3.
 - **Startup guard (D-024):** on boot the API (and the worker) checks `current_user` and refuses to start if the role is superuser, has `BYPASSRLS`, is a member of `zuru_owner`, or owns any table in `public`/`auth`. `zuru_app` and `zuru_worker` have no `CREATE` on schemas `public` and `auth`.
 
 ### 3.2 Table rules
@@ -170,6 +171,7 @@ $$;
 - All views must be created `with (security_invoker = true)`.
 - **No `SECURITY DEFINER` functions** touch tenant data, except the explicitly reviewed `auth.*` functions in §3.4.
 - Child tables carry their own `tenant_id` (denormalised) and composite foreign keys `(tenant_id, parent_id) references parent(tenant_id, id)` so a child can never point at another tenant's parent. Parents therefore need `unique (tenant_id, id)`.
+- **Narrower `zuru_app` access on the billing tables (§19.4, D-101).** Besides `tenant_isolation`, two tables carry a `RESTRICTIVE` insert policy `to zuru_app`, so zuru_app can write only what signup writes: `subscriptions.signup_row_only` (no payment, pause, end or yearly offer; trial ending at most 30 days ahead) and `billing_events.trial_started_only`. Column privileges keep `billing_events.note_internal` unreadable and limit inserts on `billing_events` and `payment_claims` to the columns zuru_app fills. zuru_app has no `UPDATE` on `subscriptions`, `billing_events` or `payment_claims`; the operator changes those (B3).
 
 ### 3.3 Request lifecycle
 
@@ -210,6 +212,7 @@ After the lookup, all further work (PIN check, session creation, etc.) runs insi
 
 - `outbox` (§10): `zuru_app` gets `INSERT` only. The worker uses a separate login role `zuru_worker` with `SELECT, UPDATE` on `outbox` only and no access to tenant tables. Email content is fully rendered at enqueue time inside the tenant transaction.
 - `schema_migrations` (dbmate).
+- Operator tables (§19.4, B1): `operators`, `operator_sessions`, `operator_log`: no `zuru_app` or `zuru_worker` access. `signup_invites`: `zuru_app` gets `SELECT` and `UPDATE (used_at, used_by_tenant_id)` only. They hold no shop data (invites store only a token hash).
 
 ### 3.6 Mandatory isolation test suite
 
@@ -217,13 +220,14 @@ Location: `apps/api/test/rls/`. Runs in CI against real Postgres as `zuru_app`. 
 
 1. **DB-level:** with no `app.tenant_id` set, `select count(*)` on every tenant table returns 0, and every `insert` fails.
 2. **DB-level:** with tenant A set, rows of tenant B are invisible; `update`/`delete` targeting B's ids affect 0 rows; `insert` with `tenant_id = B` fails the `with check`.
-3. **DB-level:** a script enumerates `pg_class` for all tables in `public` and asserts every table except the allowlist (`outbox`, `schema_migrations`) has `relrowsecurity = true` and `relforcerowsecurity = true`. New tables without RLS fail the build.
+3. **DB-level:** a script enumerates `pg_class` for all tables in `public` and asserts every table except the allowlist (`outbox`, `schema_migrations`, and the §19.4 operator tables `operators`, `operator_sessions`, `operator_log`, `signup_invites`) has `relrowsecurity = true` and `relforcerowsecurity = true`. New tables without RLS fail the build.
 4. **DB-level:** assert `zuru_app` is not superuser, has no `BYPASSRLS`, owns no tables, is not a member of `zuru_owner`, and neither `zuru_app` nor `zuru_worker` has `CREATE` on schemas `public` or `auth`.
-5. **DB-level:** assert the only `SECURITY DEFINER` functions are the six in §3.4.
+5. **DB-level:** assert the only `SECURITY DEFINER` functions are the six in §3.4. The only policies besides `tenant_isolation` are the §3.4 `auth_definer_lookup` ones and the two `zuru_app` insert limits in §3.2.
 6. **API-level:** create shops A and B with full data. For **every** route in the OpenAPI document, call it with A's credentials using B's resource ids → expect 404 (never 200, never B's data). The test iterates the OpenAPI spec so new routes are covered automatically.
 7. **API-level:** a device token from shop A plus a PIN of a user from shop B → rejected.
 8. **Pooling:** run 50 concurrent requests alternating tenants A/B on a small pool (size 2); every response contains only its own tenant's data.
 9. **Public routes** (`/v1/public/*`, O2): they take a slug, not credentials, and are meant to show a shop's published data, so the #6 sweep skips them. Instead: A's slug never returns any of B's rows; an unpublished menu, an unknown slug and a shop without an active owner are `404`; hidden, inactive and archived items and categories never appear; the response holds exactly the fields in §12.7 (schema with `additionalProperties: false`); the page data is read in a `read only` transaction. Include them in #8 (concurrent public requests for A's and B's slugs).
+10. **Billing (§19.5, from B1):** `zuru_app`'s table and column privileges on the billing and operator tables equal the lists in §3.2, §3.5 and §19.4; `zuru_app` can't read `note_internal`, can't update `subscriptions`, `billing_events` or `payment_claims`, can't insert a `billing_events` row other than `trial_started` nor a `subscriptions` row other than signup's, can't decide a claim, and has no privilege on `operators`, `operator_sessions` or `operator_log`. B3 adds the `zuru_operator` checks listed in §19.5.
 
 ## 4. Data model
 
@@ -946,9 +950,9 @@ Run end-to-end on a real Android tablet + the owner's printer(s):
 
 Everything listed in PRD §5 non-goals and §11 roadmap. If tempted to add one, write it in `docs/DECISIONS.md` as a proposal instead.
 
-## 19. Subscriptions and operator console (next phase, D-100 — do not build until the user asks)
+## 19. Subscriptions and operator console (D-100; B1 built, B2–B4 only when the user asks)
 
-Designed with the user on 2026-12-07. Nothing here is built. When a milestone in §19.9 starts, update CLAUDE.md rule 8, amend §3 (roles, tables, exceptions, isolation suite) in the same commits as the code, and keep this section as the source for the rest.
+Designed with the user on 2026-12-07. B1 (facts, status, usage counts) is built (D-101); B2–B4 are not. Each milestone in §19.9 is built only when the user asks (CLAUDE.md rule 8), amends §3 (roles, tables, exceptions, isolation suite) in the same commits as the code, and keeps this section as the source for the rest.
 
 ### 19.1 Principles
 
@@ -1009,7 +1013,7 @@ Tenant tables (RLS as §3.2; `zuru_app` access as listed):
 
 **billing_events** (append-only) — `id`, `tenant_id`, `kind` (`trial_started`, `days_added`, `payment_recorded`, `paused`, `resumed`, `dates_corrected`, `ended`, `reactivated`, `claim_rejected`), `days int null`, `months smallint null`, `amount bigint null` (whole rupiah), `paid_on date null`, `bank_reference text null`, `claim_id uuid null`, `receipt_number text null`, `reason_public text null` (shown to the owner), `note_internal text null` (operator only; not granted to `zuru_app`), `before jsonb`, `after jsonb` (the §19.2 facts), `actor_operator_id uuid null`, `created_at`. `zuru_app`: `SELECT` on every column except `note_internal`; `INSERT` only for `kind = 'trial_started'` (policy). No `UPDATE`/`DELETE` for anyone.
 
-**payment_claims** — `id`, `tenant_id`, `months` (1, or 12 only when `yearly_offered`), `amount bigint` (set by the server from the price, never from the client), `transferred_on date`, `sender_name text`, `sender_bank text`, `proof_media_key text null`, `status` (`pending`|`accepted`|`rejected`), `reject_reason_public text null`, `created_by_user_id`, `created_at`, `decided_at`, `decided_by_operator_id`. `zuru_app`: `SELECT`, `INSERT`. At most one `pending` claim per tenant (partial unique index).
+**payment_claims** — `id`, `tenant_id`, `months` (1, or 12 only when `yearly_offered`), `amount bigint` (set by the server from the price, never from the client), `transferred_on date`, `sender_name text`, `sender_bank text`, `proof_media_key text null`, `status` (`pending`|`accepted`|`rejected`), `reject_reason_public text null`, `created_by_user_id`, `created_at`, `decided_at`, `decided_by_operator_id`. `zuru_app`: `SELECT`, and `INSERT` on the claim's own columns only, never `status`, `reject_reason_public` or the `decided_*` columns (D-101). At most one `pending` claim per tenant (partial unique index).
 
 **tenant_daily_stats** — `tenant_id`, `business_date`, `orders_paid int`, `orders_voided int`, `first_order_at`, `last_order_at`, `staff_logins int`, `last_device_seen_at`; primary key `(tenant_id, business_date)`. Written by the shop's own transactions, never by a cross-tenant job:
 - `POST /v1/orders` upserts `orders_paid + 1` and `last_order_at` in the order transaction (§7.2; a change to §7 needs its tests in the same commit).
