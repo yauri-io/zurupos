@@ -136,3 +136,33 @@ www.{$SITE_DOMAIN} {
 		header_up X-Forwarded-For {client_ip}
 	}
 }
+
+# Operator console (SPEC §19.8, B3). /op/* is the operator API, everything else
+# the console app. Never indexed; nothing loads from other origins except
+# Cloudflare Web Analytics, which Cloudflare injects.
+{$OPS_DOMAIN:ops.zurupos.com} {
+	import common
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		X-Robots-Tag "noindex, nofollow"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /op/* {
+		# The operator API trusts X-Forwarded-For (TRUST_PROXY) for its login limits.
+		reverse_proxy operator:4100 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle {
+		reverse_proxy operator-web:3002 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}

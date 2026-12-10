@@ -188,6 +188,65 @@ services:
       api:
         condition: service_healthy
 
+  # Operator console API (SPEC §19.8, B3): its own role (zuru_operator), port and
+  # entrypoint, reached only through Caddy at OPS_DOMAIN/op/*. Also runs the
+  # operator digests and the 90-day receipt photo deletion.
+  operator:
+    image: zurupos-api:prod
+    restart: unless-stopped
+    logging: *logging
+    command: ['node', 'dist/operator/server.js']
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TRUST_PROXY: 'true'
+      OPERATOR_PORT: 4100
+      OPERATOR_DATABASE_URL: postgres://zuru_operator:${ZURU_OPERATOR_PASSWORD:?set ZURU_OPERATOR_PASSWORD}@postgres:5432/zuru
+      OPERATOR_ORIGIN: https://${OPS_DOMAIN:-ops.zurupos.com}
+      OPERATOR_TOTP_KEY: ${OPERATOR_TOTP_KEY:?set OPERATOR_TOTP_KEY}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      COOKIE_SECURE: 'true'
+      DASHBOARD_URL: https://${APP_DOMAIN:?set APP_DOMAIN}
+      BILLING_ENTITY_NAME: ${BILLING_ENTITY_NAME:-ZuruPOS}
+      BILLING_ENTITY_ADDRESS: ${BILLING_ENTITY_ADDRESS:-}
+      MEDIA_DRIVER: ${MEDIA_DRIVER:-s3}
+      MEDIA_LOCAL_DIR: /data/media
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:?set MEDIA_PUBLIC_BASE_URL}
+      MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:-}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-}
+      MEDIA_S3_ACCESS_KEY_ID: ${MEDIA_S3_ACCESS_KEY_ID:-}
+      MEDIA_S3_SECRET_ACCESS_KEY: ${MEDIA_S3_SECRET_ACCESS_KEY:-}
+      MEDIA_PRIVATE_DRIVER: ${MEDIA_PRIVATE_DRIVER:-s3}
+      MEDIA_PRIVATE_LOCAL_DIR: /data/private-media
+      MEDIA_PRIVATE_S3_ENDPOINT: ${MEDIA_PRIVATE_S3_ENDPOINT:-}
+      MEDIA_PRIVATE_S3_BUCKET: ${MEDIA_PRIVATE_S3_BUCKET:-}
+      MEDIA_PRIVATE_S3_ACCESS_KEY_ID: ${MEDIA_PRIVATE_S3_ACCESS_KEY_ID:-}
+      MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY: ${MEDIA_PRIVATE_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - media:/data/media
+      - private-media:/data/private-media
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4100/op/healthz >/dev/null || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # The operator console (apps/operator), behind Caddy at OPS_DOMAIN.
+  operator-web:
+    image: zurupos-operator:prod
+    build:
+      context: ..
+      dockerfile: apps/operator/Dockerfile
+      args:
+        ZURU_VERSION: ${ZURU_VERSION:-dev}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - operator
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -197,6 +256,7 @@ services:
       API_DOMAIN: ${API_DOMAIN}
       SITE_DOMAIN: ${SITE_DOMAIN:-zurupos.com}
       MENU_DOMAIN: ${MENU_DOMAIN:-menu.zurupos.com}
+      OPS_DOMAIN: ${OPS_DOMAIN:-ops.zurupos.com}
       # The dashboard's CSP allows images from here (online menu photos, D-079).
       MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:?set MEDIA_PUBLIC_BASE_URL}
     ports:
@@ -211,6 +271,7 @@ services:
       - api
       - dashboard
       - menu
+      - operator-web
 
   # Nightly pg_dump of `zuru` into BACKUP_DIR, pruned after BACKUP_KEEP_DAYS,
   # and copied to Cloudflare R2 when R2_BUCKET is set (D-052).

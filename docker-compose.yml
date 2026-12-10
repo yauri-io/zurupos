@@ -135,6 +135,46 @@ services:
     depends_on:
       - api
 
+  # Operator console API (SPEC §19.8), reached through the console at :3002/op.
+  operator:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'dist/operator/server.js']
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OPERATOR_DATABASE_URL: postgres://zuru_operator:${ZURU_OPERATOR_PASSWORD:-dev_operator}@postgres:5432/zuru
+      OPERATOR_ORIGIN: ${OPERATOR_ORIGIN:-http://localhost:3002}
+      OPERATOR_TOTP_KEY: ${OPERATOR_TOTP_KEY:?set OPERATOR_TOTP_KEY (see .env.example)}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      COOKIE_SECURE: 'false'
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+      MEDIA_DRIVER: local
+      MEDIA_LOCAL_DIR: /data/media
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:4000/media}
+      MEDIA_PRIVATE_DRIVER: local
+      MEDIA_PRIVATE_LOCAL_DIR: /data/private-media
+    volumes:
+      - media:/data/media
+      - private-media:/data/private-media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Operator console, http://localhost:3002 (proxies /op/* to `operator`).
+  operator-web:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: apps/operator/Dockerfile
+    environment:
+      NUXT_OPERATOR_API_INTERNAL: http://operator:4100
+    ports:
+      - '3002:3002'
+    depends_on:
+      - operator
   # Public online menu (SPEC §12.7), http://localhost:3001/<slug>. Reads the API
   # over the compose network; the browser's /v1/public/* calls are proxied to
   # the API by the app itself (Caddy does that in production).

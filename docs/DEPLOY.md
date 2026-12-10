@@ -90,6 +90,19 @@ From milestone B2 owners can send a photo of their transfer receipt (SPEC §19.7
 
 B2 starts refusing paused and ended shops, and every shop that existed before B1 has a trial ending 14 days after B1 was deployed. Deploy B2 together with B3 (the operator console), so those dates can be corrected first (D-103).
 
+### Operator console: `ops.` hostname and its role (before the first update with B3)
+
+The operator console (SPEC §19.8) is two services behind Caddy at `OPS_DOMAIN` (default `ops.zurupos.com`): `operator` (the operator API under `/op/*`, as the database role `zuru_operator`) and `operator-web` (the console). Sign-in is email, password and an authenticator code.
+
+1. **DNS**: `A ops → <VPS IP>`, **Proxied**. The origin certificate already covers `*.zurupos.com`. Add `ops.zurupos.com` to the Origin Rule (destination port `9443`).
+2. In `deploy/.env.prod`: `ZURU_OPERATOR_PASSWORD` (random, like the other database passwords), `OPERATOR_TOTP_KEY` (`openssl rand -base64 32`), `OPERATOR_EMAIL` (where the digests go), `OPS_DOMAIN=ops.zurupos.com`, and optionally `BILLING_ENTITY_NAME` and `BILLING_ENTITY_ADDRESS` for the *kuitansi*.
+3. **Before** `up` with B3, create the role on the existing database (the migration grants to it, so it must exist first): `deploy/ops.sh operator-role`. A new database gets the role on its first start.
+4. Update as in section 6.
+5. Create your operator account and add the printed setup key to an authenticator app: `deploy/ops.sh operator-create you@example.com`. The key is shown once; running the command again resets the password and the authenticator.
+6. Open `https://ops.zurupos.com`, sign in, and check *Ringkasan*.
+
+Shop data is deleted from the server, never from the console: *Ringkasan* lists shops whose deletion date has passed, then `deploy/ops.sh delete-shop <shop id> <your email>`.
+
 ## 4. Server setup (once)
 
 The server needs Docker with the Compose plugin and a checkout of this repository in `~/zurupos`.

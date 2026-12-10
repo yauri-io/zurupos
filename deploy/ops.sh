@@ -254,6 +254,100 @@ menu_restart() {
   done
 }
 
+# ---------------------------------------------------------------------------
+# Operator console (SPEC §19.8, B3)
+# ---------------------------------------------------------------------------
+# A value from the settings file (KEY=value lines, as docs/DEPLOY.md writes them).
+env_value() {
+  local line
+  line=$(grep -E "^$1=" "$ENV_FILE" | tail -n 1) || return 1
+  [[ -n ${line#*=} ]] || return 1
+  printf '%s' "${line#*=}"
+}
+
+# The migration role's connection, for the commands that must run as the
+# table owner (never from the console's own role).
+owner_url() {
+  local pw
+  pw=$(env_value ZURU_MIGRATOR_PASSWORD) || die "ZURU_MIGRATOR_PASSWORD isn't set in $ENV_FILE."
+  printf 'postgres://zuru_migrator:%s@postgres:5432/zuru?sslmode=disable' "$pw"
+}
+
+usage_operator_role() {
+  cat <<EOF
+Usage: deploy/ops.sh operator-role
+
+Creates the zuru_operator database role (or sets its password) on the existing
+database, from ZURU_OPERATOR_PASSWORD. A new database gets it on its first
+start; an existing one needs this once, before the first update with the
+operator console (docs/DEPLOY.md). Safe to run again.
+EOF
+}
+
+cmd_operator_role() {
+  if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+    usage_operator_role
+    return 0
+  fi
+  preflight
+  env_value ZURU_OPERATOR_PASSWORD >/dev/null || die "Set ZURU_OPERATOR_PASSWORD in $ENV_FILE first."
+  info "Starting the database with the current settings"
+  compose up -d --wait postgres
+  info "Creating or updating zuru_operator"
+  compose exec -T postgres sh /docker-entrypoint-initdb.d/01-operator-role.sh
+  ok "zuru_operator is ready."
+}
+
+usage_operator_create() {
+  cat <<EOF
+Usage: deploy/ops.sh operator-create EMAIL
+
+Creates an operator account for the console (or resets its password and
+authenticator). Asks for the password, then prints the authenticator setup key
+once: add it to an authenticator app (Google Authenticator, 1Password, ...).
+EOF
+}
+
+cmd_operator_create() {
+  if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+    usage_operator_create
+    return 0
+  fi
+  (($# == 1)) || { usage_operator_create >&2; return 2; }
+  preflight
+  compose exec -e OWNER_DATABASE_URL="$(owner_url)" operator node dist/operator/cli/create-operator.js "$1"
+}
+
+usage_delete_shop() {
+  cat <<EOF
+Usage: deploy/ops.sh delete-shop [-y] TENANT_ID OPERATOR_EMAIL [--force]
+
+Deletes an ended shop's data once its deletion date has passed (the console's
+Ringkasan lists them): every row of the shop, its menu photos and transfer
+receipts, logged with the operator's email. --force deletes before the date.
+This can't be undone; the nightly backups keep a copy for BACKUP_KEEP_DAYS.
+
+  -y, --yes   Don't ask for confirmation.
+EOF
+}
+
+cmd_delete_shop() {
+  local yes=0 arg args=()
+  for arg in "$@"; do
+    case $arg in
+      -h | --help) usage_delete_shop; return 0 ;;
+      -y | --yes) yes=1 ;;
+      *) args+=("$arg") ;;
+    esac
+  done
+  ((${#args[@]} >= 2)) || { usage_delete_shop >&2; return 2; }
+  preflight
+  if ((yes == 0)); then
+    confirm "Delete all data of shop ${args[0]}? This can't be undone." || { warn "Nothing deleted."; return 0; }
+  fi
+  compose exec -T -e OWNER_DATABASE_URL="$(owner_url)" operator node dist/operator/cli/delete-shop.js "${args[@]}"
+}
+
 menu_main() {
   preflight
   while true; do
@@ -285,6 +379,10 @@ Usage: deploy/ops.sh                Open the menu (pick by number)
 
 Commands:
   restart [-y] [SERVICE...]   Restart everything, or only the named services
+  operator-role               Create the console's database role (once, for B3)
+  operator-create EMAIL       Create an operator account for the console
+  delete-shop [-y] ID EMAIL [--force]
+                              Delete an ended shop's data after its date
   help                        Show this help
 
 Run 'deploy/ops.sh COMMAND --help' for details on a command.
@@ -301,6 +399,9 @@ main() {
   shift
   case $cmd in
     restart) cmd_restart "$@" ;;
+    operator-role) cmd_operator_role "$@" ;;
+    operator-create) cmd_operator_create "$@" ;;
+    delete-shop) cmd_delete_shop "$@" ;;
     menu) menu_main ;;
     help | -h | --help) usage ;;
     *) usage >&2; echo >&2; die "Unknown command '$cmd'." ;;
