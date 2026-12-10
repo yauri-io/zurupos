@@ -51,8 +51,12 @@ const items = computed<NavigationMenuItem[]>(() =>
       show: can('devices.manage'),
     },
     { label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings', show: can('settings.manage') },
+    { label: t('nav.billing'), icon: 'i-lucide-wallet', to: '/billing', show: can('billing.view') },
   ]
-    .filter((i) => i.show)
+    // An ended shop's owner only has Langganan and Menu online (SPEC §19.3, D-103).
+    .filter(
+      (i) => i.show && (me.value?.subscription.status !== 'ended' || (!!i.to && endedOwnerMayOpen(i.to))),
+    )
     .map(({ show: _show, ...item }) => item),
 )
 </script>
@@ -91,6 +95,11 @@ const items = computed<NavigationMenuItem[]>(() =>
       </template>
     </UDashboardSidebar>
 
-    <slot />
+    <!-- The page's panel is at least a screen high (min-h-svh); with the banner
+         above it, let it shrink so its own body scrolls instead. -->
+    <div class="flex flex-1 min-w-0 flex-col h-svh [&>*:last-child]:min-h-0 [&>*:last-child]:flex-1">
+      <SubscriptionBanner class="shrink-0" />
+      <slot />
+    </div>
   </UDashboardGroup>
 </template>

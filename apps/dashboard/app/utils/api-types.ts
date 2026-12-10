@@ -19,6 +19,8 @@ export type Settings = Ok<'/v1/settings', 'get'>
 export type Recipe = Ok<'/v1/items/{id}/recipe', 'get'>
 export type Effects = Ok<'/v1/modifier-options/{id}/effects', 'get'>
 export type Preview = Ok<'/v1/recipes/preview', 'post'>
+export type BillingPage = Ok<'/v1/billing', 'get'>
+export type SubscriptionSummary = BillingPage['subscription']
 
 export const ITEM_COLORS = [
   'neutral',

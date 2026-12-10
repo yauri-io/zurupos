@@ -21,7 +21,8 @@
     "voids": "Pembatalan",
     "heatmap": "Jam ramai",
     "menu_matrix": "Evaluasi menu",
-    "online_menu": "Menu online"
+    "online_menu": "Menu online",
+    "billing": "Langganan"
   },
   "roles": {
     "owner": "Pemilik",
@@ -308,7 +309,12 @@
     "opens_equals_closes": "Jam buka dan jam tutup tidak boleh sama.",
     "file_missing": "Pilih foto dulu.",
     "bad_upload": "Unggahan gagal. Coba lagi.",
-    "not_multipart": "Unggahan gagal. Coba lagi."
+    "not_multipart": "Unggahan gagal. Coba lagi.",
+    "months_yearly_not_offered": "Pembayaran 12 bulan belum ditawarkan untuk kedai ini.",
+    "transferred_on_future": "Tanggal transfer tidak boleh di masa depan.",
+    "transferred_on_too_old": "Transfer lebih dari 60 hari lalu. Hubungi kami.",
+    "claim_pending": "Masih ada laporan transfer yang menunggu konfirmasi.",
+    "free": "Kedai ini gratis, tidak perlu bayar."
   },
   "range": {
     "today": "Hari ini",
@@ -666,6 +672,95 @@
       "previous_7": "7 hari sebelumnya: {n}",
       "last_30": "30 hari terakhir",
       "split": "Dalam 30 hari: {qr} dari kode QR, {link} dari link."
+    }
+  },
+  "banner": {
+    "title_past_due": "Langganan belum dibayar",
+    "title_paused": "Layanan dijeda",
+    "title_ended": "Langganan berakhir",
+    "past_due_owner": "Kasir dijeda mulai {date} ({days} hari lagi) jika belum dibayar. Pesanan yang sedang berjalan tidak terganggu.",
+    "past_due_manager": "Kasir dijeda mulai {date} ({days} hari lagi) jika belum dibayar. Beri tahu pemilik kedai.",
+    "paused_owner": "Staf tidak bisa masuk di kasir dan perangkat baru tidak bisa dipasang sampai dibayar. Dasbor dan laporan tetap jalan. Langganan berakhir mulai {date}.",
+    "paused_manager": "Staf tidak bisa masuk di kasir sampai pemilik membayar langganan. Beri tahu pemilik kedai.",
+    "ended_owner": "Data kedai dihapus setelah {date}. Bayar untuk mengaktifkan lagi, atau minta salinan data.",
+    "ended_manager": "Langganan kedai ini sudah berakhir.",
+    "pay": "Buka Langganan"
+  },
+  "ended": {
+    "title": "Langganan berakhir",
+    "body": "Dasbor kedai ini ditutup karena langganannya berakhir. Hanya pemilik kedai yang bisa membayar untuk mengaktifkannya lagi."
+  },
+  "billing": {
+    "status_title": "Status langganan",
+    "status": {
+      "trial": "Masa uji",
+      "active": "Aktif",
+      "free": "Gratis",
+      "past_due": "Belum dibayar",
+      "paused": "Dijeda",
+      "ended": "Berakhir"
+    },
+    "status_text": {
+      "trial": "Masa uji gratis sampai {date} ({days} hari lagi).",
+      "active": "Sudah dibayar sampai {date} ({days} hari lagi).",
+      "free": "Kedai ini memakai ZuruPOS gratis.",
+      "free_until": "Gratis sampai {date}.",
+      "past_due": "Langganan berakhir {end}. Kasir dijeda mulai {date} ({days} hari lagi) jika belum dibayar.",
+      "paused": "Staf tidak bisa masuk di kasir sampai dibayar. Langganan berakhir mulai {date}.",
+      "ended": "Data kedai dihapus setelah {date}. Bayar untuk mengaktifkan lagi."
+    },
+    "copy_request": "Minta salinan data",
+    "copy_request_text": "Halo Zuru, saya pemilik {shop}. Saya mau minta salinan data kedai.",
+    "how_title": "Cara bayar",
+    "price": "Per bulan: {price}.",
+    "price_yearly": "12 bulan: {price}.",
+    "bank": "Bank",
+    "account_number": "Nomor rekening",
+    "account_holder": "Atas nama",
+    "no_bank": "Detail rekening belum tersedia.",
+    "ask_bank_text": "Halo Zuru, saya mau bayar langganan ZuruPOS. Ke rekening mana?",
+    "contact_us": "Hubungi kami",
+    "qris_alt": "QRIS ZuruPOS",
+    "reference_label": "Kode referensi",
+    "reference_help": "Tulis kode ini di berita transfer, supaya pembayaran cepat dicocokkan.",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "pending_title": "Menunggu konfirmasi",
+    "pending_text": "Laporan transfer {amount} tanggal {date} dari {sender} ({bank}) sedang kami cocokkan.",
+    "pending_help": "Biasanya selesai dalam 1 hari kerja. Langganan diperpanjang begitu pembayaran dicatat.",
+    "claim_title": "Saya sudah transfer",
+    "months": "Bayar untuk",
+    "months_one": "1 bulan · {price}",
+    "months_twelve": "12 bulan · {price}",
+    "transferred_on": "Tanggal transfer",
+    "sender_name": "Nama pengirim",
+    "sender_name_help": "Nama pemilik rekening yang mengirim.",
+    "sender_bank": "Bank pengirim",
+    "proof": "Foto bukti transfer (tidak wajib)",
+    "proof_help": "Hanya kami yang melihatnya, untuk mencocokkan pembayaran. Dihapus 90 hari setelah dicek.",
+    "claim_amount": "Jumlah yang kami cocokkan: {amount}.",
+    "claim_submit": "Kirim laporan transfer",
+    "claim_sent": "Laporan terkirim",
+    "claims_title": "Laporan transfer",
+    "claim_months": "{months} bulan",
+    "claim_status": {
+      "pending": "Menunggu",
+      "accepted": "Diterima",
+      "rejected": "Ditolak"
+    },
+    "history_title": "Riwayat",
+    "event": {
+      "trial_started": "Masa uji {days} hari dimulai, sampai {date}",
+      "days_added": "Diperpanjang {days} hari, sampai {date}",
+      "payment_recorded": "Pembayaran {amount} dicatat ({months} bulan), kuitansi {receipt}",
+      "paused": "Layanan dijeda",
+      "resumed": "Layanan dilanjutkan",
+      "dates_corrected": "Tanggal langganan diperbaiki",
+      "ended": "Langganan diakhiri",
+      "reactivated": "Langganan aktif lagi",
+      "claim_rejected": "Laporan transfer ditolak",
+      "free_started": "Kedai digratiskan",
+      "free_ended": "Masa gratis berakhir"
     }
   }
 }

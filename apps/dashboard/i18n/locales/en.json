@@ -21,7 +21,8 @@
     "voids": "Voids",
     "heatmap": "Busy hours",
     "menu_matrix": "Menu review",
-    "online_menu": "Online menu"
+    "online_menu": "Online menu",
+    "billing": "Subscription"
   },
   "roles": {
     "owner": "Owner",
@@ -308,7 +309,12 @@
     "opens_equals_closes": "Opening and closing time can't be the same.",
     "file_missing": "Choose a photo first.",
     "bad_upload": "The upload failed. Try again.",
-    "not_multipart": "The upload failed. Try again."
+    "not_multipart": "The upload failed. Try again.",
+    "months_yearly_not_offered": "12-month payment isn't offered for this shop.",
+    "transferred_on_future": "The transfer date can't be in the future.",
+    "transferred_on_too_old": "That transfer is over 60 days old. Please contact us.",
+    "claim_pending": "A transfer report is still waiting for confirmation.",
+    "free": "This shop is free; there's nothing to pay."
   },
   "range": {
     "today": "Today",
@@ -666,6 +672,95 @@
       "previous_7": "The 7 days before: {n}",
       "last_30": "Last 30 days",
       "split": "In 30 days: {qr} from the QR code, {link} from a link."
+    }
+  },
+  "banner": {
+    "title_past_due": "Subscription unpaid",
+    "title_paused": "Service paused",
+    "title_ended": "Subscription ended",
+    "past_due_owner": "The till pauses from {date} ({days} days left) unless it is paid. Orders in progress are never interrupted.",
+    "past_due_manager": "The till pauses from {date} ({days} days left) unless it is paid. Let the owner know.",
+    "paused_owner": "Staff can't sign in on the till and new devices can't be paired until it is paid. The dashboard and reports still work. The subscription ends from {date}.",
+    "paused_manager": "Staff can't sign in on the till until the owner pays the subscription. Let the owner know.",
+    "ended_owner": "The shop's data is deleted after {date}. Pay to turn it back on, or ask for a copy of the data.",
+    "ended_manager": "This shop's subscription has ended.",
+    "pay": "Open Subscription"
+  },
+  "ended": {
+    "title": "Subscription ended",
+    "body": "This shop's dashboard is closed because its subscription has ended. Only the owner can pay to turn it back on."
+  },
+  "billing": {
+    "status_title": "Subscription status",
+    "status": {
+      "trial": "Trial",
+      "active": "Active",
+      "free": "Free",
+      "past_due": "Unpaid",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "status_text": {
+      "trial": "Free trial until {date} ({days} days left).",
+      "active": "Paid until {date} ({days} days left).",
+      "free": "This shop uses ZuruPOS for free.",
+      "free_until": "Free until {date}.",
+      "past_due": "The subscription ended on {end}. The till pauses from {date} ({days} days left) unless it is paid.",
+      "paused": "Staff can't sign in on the till until it is paid. The subscription ends from {date}.",
+      "ended": "The shop's data is deleted after {date}. Pay to turn it back on."
+    },
+    "copy_request": "Ask for a copy of the data",
+    "copy_request_text": "Hi Zuru, I'm the owner of {shop}. I'd like a copy of the shop's data.",
+    "how_title": "How to pay",
+    "price": "Per month: {price}.",
+    "price_yearly": "12 months: {price}.",
+    "bank": "Bank",
+    "account_number": "Account number",
+    "account_holder": "Account name",
+    "no_bank": "The account details aren't available yet.",
+    "ask_bank_text": "Hi Zuru, I'd like to pay for ZuruPOS. Which account do I transfer to?",
+    "contact_us": "Contact us",
+    "qris_alt": "ZuruPOS QRIS",
+    "reference_label": "Reference code",
+    "reference_help": "Write this code in the transfer note so we can match the payment quickly.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "pending_title": "Waiting for confirmation",
+    "pending_text": "We're matching your transfer of {amount} on {date} from {sender} ({bank}).",
+    "pending_help": "Usually within 1 working day. The subscription is extended as soon as the payment is recorded.",
+    "claim_title": "I have transferred",
+    "months": "Paying for",
+    "months_one": "1 month · {price}",
+    "months_twelve": "12 months · {price}",
+    "transferred_on": "Transfer date",
+    "sender_name": "Sender name",
+    "sender_name_help": "The name on the account that sent it.",
+    "sender_bank": "Sender's bank",
+    "proof": "Photo of the transfer receipt (optional)",
+    "proof_help": "Only we see it, to match the payment. Deleted 90 days after it is checked.",
+    "claim_amount": "Amount we will match: {amount}.",
+    "claim_submit": "Send transfer report",
+    "claim_sent": "Report sent",
+    "claims_title": "Transfer reports",
+    "claim_months": "{months} months",
+    "claim_status": {
+      "pending": "Waiting",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "history_title": "History",
+    "event": {
+      "trial_started": "{days}-day trial started, until {date}",
+      "days_added": "Extended by {days} days, until {date}",
+      "payment_recorded": "Payment of {amount} recorded ({months} months), receipt {receipt}",
+      "paused": "Service paused",
+      "resumed": "Service resumed",
+      "dates_corrected": "Subscription dates corrected",
+      "ended": "Subscription ended",
+      "reactivated": "Subscription active again",
+      "claim_rejected": "Transfer report rejected",
+      "free_started": "Shop made free",
+      "free_ended": "Free period ended"
     }
   }
 }

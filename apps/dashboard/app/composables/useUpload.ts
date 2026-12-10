@@ -26,3 +26,27 @@ export const useUpload = () => {
     )
   }
 }
+
+// A multipart form with fields and files (the Langganan claim, SPEC §19.7), sent
+// the same way. Like the photo routes, openapi-fetch has no body type for it.
+export const usePostForm = () => {
+  const config = useRuntimeConfig()
+  const { locale } = useNuxtApp().$i18n
+  return async <T>(path: string, form: FormData): Promise<T> => {
+    const res = await fetch(`${config.public.apiBase}${path}`, {
+      method: 'POST',
+      body: form,
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'zuru', 'Accept-Language': locale.value },
+    })
+    const body: unknown = await res.json().catch(() => null)
+    if (res.ok) return body as T
+    const error = (body as ApiErrorBody | null)?.error
+    throw new ApiFailure(
+      res.status,
+      error?.code ?? 'INTERNAL',
+      error?.message ?? res.statusText,
+      error?.details,
+    )
+  }
+}
