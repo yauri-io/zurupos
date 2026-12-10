@@ -2,6 +2,7 @@ packages:
   - apps/api
   - apps/dashboard
   - apps/menu
+  - apps/operator
   - packages/*
 allowBuilds:
   argon2: true

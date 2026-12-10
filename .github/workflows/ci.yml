@@ -44,6 +44,21 @@ jobs:
       - run: pnpm --filter @zurupos/dashboard run test
       - run: pnpm --filter @zurupos/dashboard run build
 
+  operator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @zurupos/operator run lint
+      - run: pnpm --filter @zurupos/operator run typecheck
+      - run: pnpm --filter @zurupos/operator run test
+      - run: pnpm --filter @zurupos/operator run build
+
   # Online menu: the shared page package and the public SSR app (SPEC §12.7).
   menu:
     runs-on: ubuntu-latest
