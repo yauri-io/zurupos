@@ -74,6 +74,7 @@
     "your_name": "Your name",
     "owner_pin_help": "4–6 digits, to sign in on the cashier app. No repeated digits (1111), runs (1234, 4321) or common patterns (1212).",
     "signup_closed": "New shop registration is closed. Contact ZuruPOS.",
+    "signup_invited": "ZuruPOS invited you. Register your shop to start the free trial.",
     "captcha_unavailable": "The security check could not load. Reload the page, or try another network."
   },
   "home": {
@@ -314,7 +315,8 @@
     "transferred_on_future": "The transfer date can't be in the future.",
     "transferred_on_too_old": "That transfer is over 60 days old. Please contact us.",
     "claim_pending": "A transfer report is still waiting for confirmation.",
-    "free": "This shop is free; there's nothing to pay."
+    "free": "This shop is free; there's nothing to pay.",
+    "invite_invalid": "This invite link no longer works: it was used, has expired or was revoked. Ask ZuruPOS for a new link."
   },
   "range": {
     "today": "Today",

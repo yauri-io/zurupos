@@ -1,7 +1,13 @@
 <script setup lang="ts">
-// Create a shop and its owner (D-017). The API answers 404 when SIGNUP_ENABLED is off.
+// Create a shop and its owner (D-017). The API answers 404 when SIGNUP_ENABLED is off,
+// unless the link carries an invite from the operator (?undangan=, SPEC §19.6).
 definePageMeta({ layout: 'auth', public: true })
 const { t, locale } = useI18n()
+const route = useRoute()
+const invite = computed(() => {
+  const v = route.query.undangan
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v) ? v : undefined
+})
 const api = useApi()
 const { load } = useAuth()
 const notify = useNotify()
@@ -30,6 +36,7 @@ const submit = async () => {
           password: form.password,
           pin: form.pin,
           locale: locale.value === 'en' ? 'en' : 'id',
+          ...(invite.value ? { invite: invite.value } : {}),
         },
       }),
     )
@@ -48,6 +55,7 @@ const submit = async () => {
   <UForm :state="form" class="flex flex-col gap-4" @submit="submit">
     <h1 class="text-lg font-semibold">{{ t('auth.signup_title') }}</h1>
     <UAlert v-if="closed" color="warning" variant="subtle" :description="t('auth.signup_closed')" />
+    <UAlert v-else-if="invite" color="info" variant="subtle" :description="t('auth.signup_invited')" />
     <UFormField :label="t('settings.shop_name')" name="shop_name" required>
       <UInput v-model="form.shop_name" :maxlength="120" class="w-full" />
     </UFormField>
