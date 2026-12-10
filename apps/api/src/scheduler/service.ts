@@ -5,6 +5,7 @@ import { divHalfUp, divRound } from '../domain/decimal.js'
 import { buildHeatmap } from '../domain/heatmap.js'
 import { buildMenuMatrix } from '../domain/menu-matrix.js'
 import { addDays, type DueReport } from '../domain/report-schedule.js'
+import { serviceOpen } from '../billing/enforce.js'
 import type { Tx } from '../db/with-tenant.js'
 import * as reports from '../modules/reports/queries.js'
 import { enqueueEmail } from '../outbox/enqueue.js'
@@ -12,7 +13,7 @@ import { renderDailySummary, type PaymentMethod } from '../outbox/templates/dail
 import { renderWeeklySummary, type MenuAction } from '../outbox/templates/weekly-summary.js'
 import * as q from './queries.js'
 
-export type SendOutcome = 'sent' | 'already_sent' | 'no_owner' | 'skipped_empty'
+export type SendOutcome = 'sent' | 'already_sent' | 'no_owner' | 'skipped_empty' | 'service_closed'
 
 // Days behind the weekly email's busy hours and menu actions.
 export const INSIGHT_DAYS = 28
@@ -123,6 +124,9 @@ export const sendReport = async (
   due: DueReport,
   dashboardUrl: string,
 ): Promise<SendOutcome> => {
+  // Report emails stop while the shop is paused or ended (SPEC §19.3). Nothing is
+  // written, so a period still in its catch-up window goes out after a payment.
+  if (!(await serviceOpen(trx, tenantId))) return 'service_closed'
   if (!(await q.claimRun(trx, tenantId, due.kind, due.periodStart))) return 'already_sent'
   const shop = await q.shopAndOwner(trx, tenantId)
   // Owner only (D-074): these emails carry the shop's money figures.

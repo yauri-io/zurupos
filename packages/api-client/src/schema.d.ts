@@ -167,6 +167,19 @@ export interface paths {
                 device_id: string | null
               }
               permissions: string[]
+              subscription: {
+                status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
+                /** Format: date */
+                today: string
+                coverage_end: string | null
+                free_until: string | null
+                pause_from: string | null
+                ends_from: string | null
+                delete_after: string | null
+                days_left: number | null
+                days_until_pause: number | null
+                days_until_end: number | null
+              }
             }
           }
         }
@@ -503,6 +516,10 @@ export interface paths {
                 name: string
                 role: 'owner' | 'manager' | 'cashier' | 'employee'
               }[]
+              subscription: {
+                status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
+                coverage_end: string | null
+              }
             }
           }
         }
@@ -3627,6 +3644,10 @@ export interface paths {
                 /** @enum {unknown} */
                 scope: 'item' | 'order'
               }[]
+              subscription: {
+                status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
+                coverage_end: string | null
+              }
             }
           }
         }

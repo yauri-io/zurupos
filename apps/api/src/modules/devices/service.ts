@@ -6,7 +6,10 @@ import { can, isRole, type Role } from '../../auth/permissions.js'
 import { verifyPinWithLockout } from '../../auth/pin-check.js'
 import { findActiveUser, insertSession, revokeDeviceSessions, revokeSession } from '../../auth/queries.js'
 import { generateToken } from '../../auth/tokens.js'
+import { assertServiceOpen } from '../../billing/enforce.js'
+import { loadSubscription } from '../../billing/subscription.js'
 import { countStaffLogin, deviceSeenIsDue, markDeviceSeen } from '../../billing/usage-stats.js'
+import { subscriptionBrief } from '../billing/present.js'
 import type { Database } from '../../db/kysely.js'
 import { withTenant, type Tx } from '../../db/with-tenant.js'
 import { apiError } from '../../http/errors.js'
@@ -22,6 +25,8 @@ export const pairDevice = async (
   const account = await verifyCredentials(db, input.email, input.password)
   if (!isRole(account.role) || !can(account.role, 'devices.pair')) throw apiError('FORBIDDEN')
   return withTenant(db, account.tenant_id, async (trx) => {
+    // Checked after the credentials, so it never tells a stranger anything (SPEC §19.3).
+    await assertServiceOpen(trx, account.tenant_id)
     const { token, hash } = generateToken()
     const device = await q.insertDevice(trx, {
       tenant_id: account.tenant_id,
@@ -85,6 +90,7 @@ export const listStaff = async (trx: Tx, device: DeviceContext) => ({
   staff: (await q.listActiveStaff(trx, device.tenantId)).flatMap((u) =>
     isRole(u.role) ? [{ id: u.id, name: u.name, role: u.role }] : [],
   ),
+  subscription: subscriptionBrief(await loadSubscription(trx, device.tenantId)),
 })
 
 export type PinLoginResult =
@@ -99,6 +105,8 @@ export const pinLogin = async (
   device: DeviceContext,
   input: { userId: string; pin: string },
 ): Promise<PinLoginResult> => {
+  // Before the PIN check, so a refused login never counts towards a lockout (SPEC §19.3).
+  await assertServiceOpen(trx, device.tenantId)
   const user = await findActiveUser(trx, device.tenantId, input.userId)
   if (!user || !isRole(user.role)) throw apiError('NOT_FOUND')
   const check = await verifyPinWithLockout(trx, {

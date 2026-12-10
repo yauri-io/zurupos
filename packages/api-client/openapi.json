@@ -143,7 +143,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["user", "tenant", "session", "permissions"],
+                  "required": ["user", "tenant", "session", "permissions", "subscription"],
                   "properties": {
                     "user": {
                       "type": "object",
@@ -252,6 +252,140 @@
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "subscription": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "today",
+                        "coverage_end",
+                        "free_until",
+                        "pause_from",
+                        "ends_from",
+                        "delete_after",
+                        "days_left",
+                        "days_until_pause",
+                        "days_until_end"
+                      ],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["trial"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["active"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["free"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["past_due"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["paused"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["ended"]
+                            }
+                          ]
+                        },
+                        "today": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "coverage_end": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "free_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pause_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ends_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "delete_after": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_left": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_pause": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "days_until_end": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
                       }
                     }
                   }
@@ -571,7 +705,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["staff"],
+                  "required": ["staff", "subscription"],
                   "properties": {
                     "staff": {
                       "type": "array",
@@ -606,6 +740,51 @@
                               }
                             ]
                           }
+                        }
+                      }
+                    },
+                    "subscription": {
+                      "type": "object",
+                      "required": ["status", "coverage_end"],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["trial"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["active"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["free"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["past_due"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["paused"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["ended"]
+                            }
+                          ]
+                        },
+                        "coverage_end": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     }
@@ -7869,7 +8048,8 @@
                     "categories",
                     "items",
                     "modifier_groups",
-                    "discounts"
+                    "discounts",
+                    "subscription"
                   ],
                   "properties": {
                     "menu_version": {
@@ -8127,6 +8307,51 @@
                           "scope": {
                             "enum": ["item", "order"]
                           }
+                        }
+                      }
+                    },
+                    "subscription": {
+                      "type": "object",
+                      "required": ["status", "coverage_end"],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["trial"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["active"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["free"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["past_due"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["paused"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["ended"]
+                            }
+                          ]
+                        },
+                        "coverage_end": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
                     }

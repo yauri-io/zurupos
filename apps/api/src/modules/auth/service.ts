@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeAudit } from '../../audit/audit.js'
-import { startTrial } from '../../billing/subscription.js'
+import { loadSubscription, startTrial } from '../../billing/subscription.js'
+import { subscriptionSummary } from '../billing/present.js'
 import { DASHBOARD_SESSION_TTL_MS, PASSWORD_RESET_TTL_MS } from '../../auth/constants.js'
 import type { AuthContext } from '../../auth/context.js'
 import { verifyCredentials } from '../../auth/credentials.js'
@@ -69,6 +70,11 @@ export const signup = async (
 export const login = async (db: Database, email: string, password: string): Promise<{ token: string }> => {
   const account = await verifyCredentials(db, email, password)
   return withTenant(db, account.tenant_id, async (trx) => {
+    // Once a shop has ended only its owner may sign in, to pay or ask for a copy
+    // of the data (SPEC §19.3). Checked after the password, like pairing.
+    if (account.role !== 'owner' && (await loadSubscription(trx, account.tenant_id)).status === 'ended') {
+      throw apiError('SUBSCRIPTION_ENDED')
+    }
     await q.markLoggedIn(trx, account.tenant_id, account.user_id)
     return { token: await createDashboardSession(trx, account.tenant_id, account.user_id) }
   })
@@ -77,9 +83,10 @@ export const login = async (db: Database, email: string, password: string): Prom
 export const logout = (trx: Tx, auth: AuthContext) => revokeSession(trx, auth.tenantId, auth.sessionId)
 
 export const me = async (trx: Tx, auth: AuthContext) => {
-  const [user, tenant] = await Promise.all([
+  const [user, tenant, subscription] = await Promise.all([
     q.findUserProfile(trx, auth.tenantId, auth.userId),
     q.findTenantSummary(trx, auth.tenantId),
+    loadSubscription(trx, auth.tenantId),
   ])
   if (!isRole(user.role)) throw apiError('UNAUTHENTICATED')
   return {
@@ -87,6 +94,7 @@ export const me = async (trx: Tx, auth: AuthContext) => {
     tenant,
     session: { kind: auth.kind, device_id: auth.deviceId },
     permissions: permissionsFor(user.role),
+    subscription: subscriptionSummary(subscription),
   }
 }
 

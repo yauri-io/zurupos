@@ -26,6 +26,14 @@ const MESSAGES: Record<ErrorCode, Record<Locale, string>> = {
     id: 'File terlalu besar. Maksimal 2 MB.',
     en: 'The file is too large. The limit is 2 MB.',
   },
+  SUBSCRIPTION_PAUSED: {
+    id: 'Layanan dijeda. Pemilik bisa membayar di dasbor.',
+    en: 'Service paused. The owner can pay in the dashboard.',
+  },
+  SUBSCRIPTION_ENDED: {
+    id: 'Layanan berakhir. Pemilik bisa membayar di dasbor untuk mengaktifkannya lagi.',
+    en: 'Service ended. The owner can pay in the dashboard to turn it back on.',
+  },
   INTERNAL: { id: 'Terjadi kesalahan pada server.', en: 'Something went wrong on the server.' },
 }
 

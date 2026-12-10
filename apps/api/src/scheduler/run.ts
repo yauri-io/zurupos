@@ -22,7 +22,14 @@ export const runForShops = async (
   shops: readonly ScheduleRow[],
   opts: PassOptions,
 ): Promise<PassResult> => {
-  const result: PassResult = { sent: 0, already_sent: 0, no_owner: 0, skipped_empty: 0, failed: 0 }
+  const result: PassResult = {
+    sent: 0,
+    already_sent: 0,
+    no_owner: 0,
+    skipped_empty: 0,
+    service_closed: 0,
+    failed: 0,
+  }
   for (const shop of shops) {
     const due = dueReports(opts.now, {
       timezone: shop.timezone,

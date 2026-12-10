@@ -1,4 +1,5 @@
 import { Type } from 'typebox'
+import { SubscriptionBrief } from '../billing/schemas.js'
 import { Body, Uuid } from '../../http/schemas.js'
 import { SettingsResponse } from '../settings/schemas.js'
 
@@ -50,4 +51,5 @@ export const BootstrapResponse = Type.Object({
       scope: Type.Enum(['item', 'order']),
     }),
   ),
+  subscription: SubscriptionBrief,
 })

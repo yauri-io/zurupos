@@ -114,7 +114,14 @@ afterAll(async () => {
 describe('daily summary (07:00 for the previous business day)', () => {
   it('queues one email to the owner only, with only this shop’s figures', async () => {
     const r = await pass(wib('2026-11-26T08:00'), main, other)
-    expect(r).toEqual({ sent: 2, already_sent: 0, no_owner: 0, skipped_empty: 0, failed: 0 })
+    expect(r).toEqual({
+      sent: 2,
+      already_sent: 0,
+      no_owner: 0,
+      skipped_empty: 0,
+      service_closed: 0,
+      failed: 0,
+    })
     const [email, ...rest] = await emailsOf(main)
     expect(rest).toEqual([])
     expect(email?.kind).toBe('daily_summary')

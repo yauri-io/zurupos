@@ -13,6 +13,9 @@ export const ERROR_STATUS = {
   RATE_LIMITED: 429,
   // Uploads over the 2 MB limit (SPEC §12.7).
   FILE_TOO_LARGE: 413,
+  // Billing (SPEC §19.3): refused at the door while the shop is paused or ended.
+  SUBSCRIPTION_PAUSED: 403,
+  SUBSCRIPTION_ENDED: 403,
   INTERNAL: 500,
 } as const
 

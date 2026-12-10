@@ -1,5 +1,6 @@
 // SPEC §8: after any stock change, in the same transaction, for the touched
 // ingredients. One email per crossing; re-armed when stock rises above threshold.
+import { serviceOpen } from '../billing/enforce.js'
 import type { Config } from '../config/env.js'
 import type { Tx } from '../db/with-tenant.js'
 import { enqueueEmail } from '../outbox/enqueue.js'
@@ -49,6 +50,8 @@ export const checkLowStock = async (
     .where('id', '=', tenantId)
     .executeTakeFirstOrThrow()
   if (!tenant.low_stock_alerts_enabled) return
+  // No alerts while the shop is paused or ended (SPEC §19.3).
+  if (!(await serviceOpen(trx, tenantId))) return
   const owner = await trx
     .selectFrom('users')
     .select(['email', 'locale'])

@@ -35,7 +35,7 @@ const tick = async () => {
         captureError(err)
       },
     })
-    if (r.sent + r.skipped_empty + r.no_owner + r.failed > 0) log.info(r, 'report pass')
+    if (r.sent + r.skipped_empty + r.no_owner + r.service_closed + r.failed > 0) log.info(r, 'report pass')
   } catch (err) {
     log.error({ err }, 'report pass crashed')
     captureError(err)

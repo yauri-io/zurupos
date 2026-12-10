@@ -1,4 +1,5 @@
 import { Type } from 'typebox'
+import { SubscriptionBrief } from '../billing/schemas.js'
 import { Body, DateTime, Email, Password, Pin, Role, Uuid } from '../../http/schemas.js'
 
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(t: T) => Type.Union([t, Type.Null()])
@@ -32,6 +33,8 @@ export const DeviceListResponse = Type.Object({
 
 export const StaffListResponse = Type.Object({
   staff: Type.Array(Type.Object({ id: Uuid, name: Type.String(), role: Role })),
+  // SPEC §19.3: the staff picker's notice, or its paused/ended screen.
+  subscription: SubscriptionBrief,
 })
 
 export const PinLoginBody = Body({ user_id: Uuid, pin: Pin })

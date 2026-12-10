@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { AuthContext } from '../../auth/context.js'
+import { loadSubscription } from '../../billing/subscription.js'
 import type { Tx } from '../../db/with-tenant.js'
 import { money } from '../../http/serialize.js'
+import { subscriptionBrief } from '../billing/present.js'
 import { presentSettings } from '../settings/service.js'
 import { findSettings } from '../settings/queries.js'
 import * as q from './queries.js'
@@ -24,7 +26,7 @@ const versionOf = (payload: unknown): string =>
 
 export const bootstrap = async (trx: Tx, auth: AuthContext) => {
   const t = auth.tenantId
-  const [settings, categories, items, links, groups, options, discounts] = await Promise.all([
+  const [settings, categories, items, links, groups, options, discounts, subscription] = await Promise.all([
     findSettings(trx, t),
     q.categories(trx, t),
     q.items(trx, t),
@@ -32,6 +34,7 @@ export const bootstrap = async (trx: Tx, auth: AuthContext) => {
     q.groups(trx, t),
     q.options(trx, t),
     q.discounts(trx, t),
+    loadSubscription(trx, t),
   ])
   const linksByItem = groupBy(links, (l) => l.item_id)
   const optionsByGroup = groupBy(options, (o) => o.group_id)
@@ -67,6 +70,9 @@ export const bootstrap = async (trx: Tx, auth: AuthContext) => {
       value: money(d.value),
       scope: d.scope as 'item' | 'order',
     })),
+    // SPEC §19.3. Part of the hashed payload, so a change of status is a new
+    // version and the 5-minute check picks it up.
+    subscription: subscriptionBrief(subscription),
   }
   return { menu_version: versionOf(payload), ...payload }
 }

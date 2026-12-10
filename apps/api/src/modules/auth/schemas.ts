@@ -1,4 +1,5 @@
 import { Type } from 'typebox'
+import { SubscriptionSummary } from '../billing/schemas.js'
 import { Body, Email, Locale, Password, Pin, Role, Uuid } from '../../http/schemas.js'
 
 export const SignupBody = Body({
@@ -44,4 +45,6 @@ export const MeResponse = Type.Object({
     device_id: Type.Union([Uuid, Type.Null()]),
   }),
   permissions: Type.Array(Type.String()),
+  // SPEC §19.3: banners and the route guard.
+  subscription: SubscriptionSummary,
 })
