@@ -25,6 +25,10 @@ class FakeApi implements ZuruApi {
   /// Fail the next createOrder / pinLogin calls with these (then behave normally).
   final List<ApiException> createErrors = [];
   final List<ApiException> pinErrors = [];
+  final List<ApiException> pairErrors = [];
+
+  /// The shop's subscription as GET /device/staff reports it (SPEC §19.3).
+  Json subscription = {'status': 'trial', 'coverage_end': '2026-12-24'};
 
   /// Set to make the device token invalid (revoked in the dashboard).
   bool revoked = false;
@@ -42,15 +46,16 @@ class FakeApi implements ZuruApi {
     required String deviceName,
   }) async {
     _net();
+    if (pairErrors.isNotEmpty) throw pairErrors.removeAt(0);
     if (password != 'kopi-susu-aren-2026') throw const ApiException('UNAUTHENTICATED', status: 401);
     return (deviceToken: 'device-token', shopName: 'Kopi Demo');
   }
 
   @override
-  Future<List<StaffMember>> staff() async {
+  Future<StaffRoster> staff() async {
     _net();
     if (revoked) throw const ApiException('UNAUTHENTICATED', status: 401);
-    return staffList.map(StaffMember.fromJson).toList();
+    return StaffRoster.fromJson({'staff': staffList, 'subscription': subscription});
   }
 
   @override

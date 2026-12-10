@@ -8,6 +8,50 @@ List<T> _list<T>(Object? value, T Function(Json) parse) =>
 
 enum Role { owner, manager, cashier, employee }
 
+/// The shop's subscription (SPEC §19.3). `unknown` for a status this build
+/// doesn't know yet, treated as open.
+enum SubscriptionStatus { trial, active, free, pastDue, paused, ended, unknown }
+
+class Subscription {
+  const Subscription({required this.status, this.coverageEnd});
+
+  factory Subscription.fromJson(Json? j) => Subscription(
+    status: switch (j?['status']) {
+      'trial' => SubscriptionStatus.trial,
+      'active' => SubscriptionStatus.active,
+      'free' => SubscriptionStatus.free,
+      'past_due' => SubscriptionStatus.pastDue,
+      'paused' => SubscriptionStatus.paused,
+      'ended' => SubscriptionStatus.ended,
+      _ => SubscriptionStatus.unknown,
+    },
+    coverageEnd: j?['coverage_end'] as String?,
+  );
+
+  static const open = Subscription(status: SubscriptionStatus.unknown);
+
+  final SubscriptionStatus status;
+
+  /// Last covered business date (YYYY-MM-DD), null when nothing ends it.
+  final String? coverageEnd;
+
+  /// New PIN logins and pairing are refused; sessions already open keep working.
+  bool get closed => status == SubscriptionStatus.paused || status == SubscriptionStatus.ended;
+}
+
+/// GET /device/staff: who can sign in, and the subscription for the picker's notice.
+class StaffRoster {
+  const StaffRoster({required this.staff, this.subscription = Subscription.open});
+
+  factory StaffRoster.fromJson(Json j) => StaffRoster(
+    staff: _list(j['staff'], StaffMember.fromJson),
+    subscription: Subscription.fromJson(j['subscription'] as Json?),
+  );
+
+  final List<StaffMember> staff;
+  final Subscription subscription;
+}
+
 class StaffMember {
   const StaffMember({required this.id, required this.name, required this.role});
 

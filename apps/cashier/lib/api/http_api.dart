@@ -80,10 +80,7 @@ class HttpZuruApi implements ZuruApi {
   }
 
   @override
-  Future<List<StaffMember>> staff() async => ((await _json('GET', '/device/staff'))['staff'] as List<dynamic>)
-      .cast<Json>()
-      .map(StaffMember.fromJson)
-      .toList();
+  Future<StaffRoster> staff() async => StaffRoster.fromJson(await _json('GET', '/device/staff'));
 
   @override
   Future<({String staffToken, StaffMember user})> pinLogin(String userId, String pin) async {

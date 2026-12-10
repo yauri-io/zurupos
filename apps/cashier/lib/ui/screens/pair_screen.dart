@@ -43,7 +43,11 @@ class _PairScreenState extends ConsumerState<PairScreen> {
           .pair(email: _email.text.trim(), password: _password.text, deviceName: _device.text.trim());
       if (mounted) showMessage(context, l.pairDone(shop));
     } on ApiException catch (e) {
-      setState(() => _error = e.status == 401 || e.status == 403 ? l.pairInvalid : errorText(l, e));
+      // A paused or ended shop is a 403 too, but with its own message (SPEC §19.3).
+      final billing = e.code == 'SUBSCRIPTION_PAUSED' || e.code == 'SUBSCRIPTION_ENDED';
+      setState(
+        () => _error = !billing && (e.status == 401 || e.status == 403) ? l.pairInvalid : errorText(l, e),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }

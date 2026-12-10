@@ -229,5 +229,11 @@
   "reportNOrders": "{count, plural, =1{1 order} other{{count} orders}}",
   "reportQtySold": "{count} sold",
   "reportEmpty": "No sales yet.",
-  "reportOwnerNote": "Owner only. Voided orders are excluded. The full reports are in the dashboard."
+  "reportOwnerNote": "Owner only. Voided orders are excluded. The full reports are in the dashboard.",
+  "subscriptionPastDue": "The shop's subscription is unpaid. Let the owner know.",
+  "subscriptionPausedTitle": "Service paused",
+  "subscriptionPaused": "Service paused. The owner can pay in the dashboard.",
+  "subscriptionEndedTitle": "Subscription ended",
+  "subscriptionEnded": "Service ended. The owner can pay in the dashboard to turn it back on.",
+  "subscriptionClosedHelp": "Staff who are already signed in can keep serving orders."
 }

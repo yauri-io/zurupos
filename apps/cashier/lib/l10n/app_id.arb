@@ -419,5 +419,11 @@
     }
   },
   "reportEmpty": "Belum ada penjualan.",
-  "reportOwnerNote": "Hanya untuk pemilik. Pesanan batal tidak dihitung. Laporan lengkap ada di dashboard."
+  "reportOwnerNote": "Hanya untuk pemilik. Pesanan batal tidak dihitung. Laporan lengkap ada di dashboard.",
+  "subscriptionPastDue": "Langganan kedai belum dibayar. Beri tahu pemilik.",
+  "subscriptionPausedTitle": "Layanan dijeda",
+  "subscriptionPaused": "Layanan dijeda. Pemilik bisa membayar di dasbor.",
+  "subscriptionEndedTitle": "Langganan berakhir",
+  "subscriptionEnded": "Layanan berakhir. Pemilik bisa membayar di dasbor untuk mengaktifkannya lagi.",
+  "subscriptionClosedHelp": "Staf yang sudah masuk tetap bisa melayani pesanan."
 }

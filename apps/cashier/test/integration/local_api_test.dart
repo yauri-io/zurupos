@@ -182,8 +182,9 @@ void main() {
       await c.read(authProvider.notifier).pair(email: email, password: password, deviceName: 'Tablet'),
       'Kopi Integrasi',
     );
-    final staff = await c.read(apiProvider).staff();
-    expect(staff.map((s) => s.name), containsAll(['Dina', 'Kasir']));
+    final roster = await c.read(apiProvider).staff();
+    expect(roster.staff.map((s) => s.name), containsAll(['Dina', 'Kasir']));
+    expect(roster.subscription.closed, isFalse);
 
     // Wrong PIN, then the cashier signs in.
     await expectLater(c.read(authProvider.notifier).signIn(cashierId, '9999'), throwsA(isA<ApiException>()));

@@ -9,7 +9,7 @@ abstract interface class ZuruApi {
     required String password,
     required String deviceName,
   });
-  Future<List<StaffMember>> staff();
+  Future<StaffRoster> staff();
   Future<({String staffToken, StaffMember user})> pinLogin(String userId, String pin);
   Future<void> heartbeat();
 

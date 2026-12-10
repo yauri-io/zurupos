@@ -35,6 +35,8 @@ String errorText(AppLocalizations l, Object error) {
     'ITEM_UNAVAILABLE' => l.errorItemUnavailable,
     'PRICE_CHANGED' => l.errorPriceChanged,
     'PAYMENT_MISMATCH' => l.errorPaymentMismatch,
+    'SUBSCRIPTION_PAUSED' => l.subscriptionPaused,
+    'SUBSCRIPTION_ENDED' => l.subscriptionEnded,
     _ => error.message.isNotEmpty ? error.message : l.errorGeneric,
   };
 }
