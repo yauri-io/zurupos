@@ -61,10 +61,30 @@ export const listActiveStaff = (trx: Tx, tenantId: string) =>
     .orderBy('name')
     .execute()
 
-export const touchDevice = (trx: Tx, tenantId: string, deviceId: string, appVersion: string | undefined) =>
+// When the device was last seen before this heartbeat. FOR NO KEY UPDATE, the
+// lock the update below takes anyway: it doesn't block orders and sessions that
+// reference the device (their foreign keys take KEY SHARE).
+export const lockDeviceLastSeen = async (trx: Tx, tenantId: string, deviceId: string) =>
+  (
+    await trx
+      .selectFrom('devices')
+      .select('last_seen_at')
+      .where('tenant_id', '=', tenantId)
+      .where('id', '=', deviceId)
+      .forNoKeyUpdate()
+      .executeTakeFirst()
+  )?.last_seen_at ?? null
+
+export const touchDevice = (
+  trx: Tx,
+  tenantId: string,
+  deviceId: string,
+  appVersion: string | undefined,
+  at: Date,
+) =>
   trx
     .updateTable('devices')
-    .set(appVersion ? { last_seen_at: new Date(), app_version: appVersion } : { last_seen_at: new Date() })
+    .set(appVersion ? { last_seen_at: at, app_version: appVersion } : { last_seen_at: at })
     .where('tenant_id', '=', tenantId)
     .where('id', '=', deviceId)
     .execute()

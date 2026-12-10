@@ -552,7 +552,8 @@ Single DB transaction inside `withTenant`:
 9. For each ingredient: `stock_qty -= qty`; insert `stock_movements(type='sale', qty_delta=-qty, unit_cost=avg_cost, balance_after, order_id)`.
 10. Line COGS = Σ(ingredient qty × avg_cost) for that line; `orders.cogs_total = round_half_up(Σ line cogs)`.
 11. Low-stock check (§8) for touched ingredients; enqueue alert email in the same transaction.
-12. Commit. Return full order (lines, payments, totals, order number) for printing.
+12. Usage count (§19.4, B1): upsert the shop's `tenant_daily_stats` row for the order's `business_date` (`orders_paid + 1`, `first_order_at`/`last_order_at` from `paid_at`). It is the transaction's last write, so its row lock is always taken last. A repeated `client_order_id` never reaches it (step 1 returns, or the lost race at step 6 rolls back), so each order counts once.
+13. Commit. Return full order (lines, payments, totals, order number) for printing.
 
 Stock never blocks a sale. Archived ingredients still deduct (recipes keep working until edited).
 
@@ -564,6 +565,7 @@ Body: `{reason, restock: bool, approval?}`. Transaction:
 4. If `restock`: for each `sale` movement of this order, lock ingredient (id order), add back qty, insert `void_return` movement with the **original** `unit_cost`. Avg cost is not recalculated on void return.
 5. Low-stock check for touched ingredients (may clear alert state).
 6. Audit log.
+7. Usage count (§19.4, B1): `orders_voided + 1` on the shop's business date at the time of the void (D-101), as the last write. A refused approval PIN commits its lockout count but no void count.
 
 ### 7.4 Stock-in, waste, count
 - **Stock-in** `{ingredient_id, qty (base units) | purchase_qty, total_cost (rupiah)}`:
@@ -1017,9 +1019,10 @@ Tenant tables (RLS as §3.2; `zuru_app` access as listed):
 
 **tenant_daily_stats** — `tenant_id`, `business_date`, `orders_paid int`, `orders_voided int`, `first_order_at`, `last_order_at`, `staff_logins int`, `last_device_seen_at`; primary key `(tenant_id, business_date)`. Written by the shop's own transactions, never by a cross-tenant job:
 - `POST /v1/orders` upserts `orders_paid + 1` and `last_order_at` in the order transaction (§7.2; a change to §7 needs its tests in the same commit).
-- Void upserts `orders_voided + 1`.
+- Void upserts `orders_voided + 1`, on the business date of the void (D-101).
 - Staff session creation upserts `staff_logins + 1`.
-- The device heartbeat sets `last_device_seen_at`, at most once every 5 minutes per device.
+- The device heartbeat sets `last_device_seen_at`, at most once every 5 minutes per device (when the device's own `last_seen_at` before this heartbeat is 5 minutes old or more).
+- Each upsert is its transaction's last write (`billing/usage-stats.ts`), so the day's row lock never sits in a lock cycle.
 No sales amounts, items or staff names. `zuru_app`: `SELECT`, `INSERT`, `UPDATE`.
 
 System tables (no tenant RLS; add to the §3.6 #3 allowlist):

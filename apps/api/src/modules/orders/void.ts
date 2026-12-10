@@ -4,6 +4,7 @@ import type { AuthContext } from '../../auth/context.js'
 import { can, isRole } from '../../auth/permissions.js'
 import { verifyPinWithLockout, type PinResult } from '../../auth/pin-check.js'
 import { findActiveUser } from '../../auth/queries.js'
+import { countVoid } from '../../billing/usage-stats.js'
 import type { Config } from '../../config/env.js'
 import type { Tx } from '../../db/with-tenant.js'
 import { parseCost, parseQty } from '../../domain/decimal.js'
@@ -104,5 +105,7 @@ export const voidOrder = async (
       approved_by: approval.approverId,
     },
   })
+  // 7. Usage count (SPEC §19.4), on the void's business date; the last write.
+  await countVoid(trx, auth.tenantId)
   return { ok: true, order: await loadOrder(trx, auth, orderId) }
 }

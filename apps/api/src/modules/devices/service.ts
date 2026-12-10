@@ -6,6 +6,7 @@ import { can, isRole, type Role } from '../../auth/permissions.js'
 import { verifyPinWithLockout } from '../../auth/pin-check.js'
 import { findActiveUser, insertSession, revokeDeviceSessions, revokeSession } from '../../auth/queries.js'
 import { generateToken } from '../../auth/tokens.js'
+import { countStaffLogin, deviceSeenIsDue, markDeviceSeen } from '../../billing/usage-stats.js'
 import type { Database } from '../../db/kysely.js'
 import { withTenant, type Tx } from '../../db/with-tenant.js'
 import { apiError } from '../../http/errors.js'
@@ -117,6 +118,8 @@ export const pinLogin = async (
     token_hash: hash,
     expires_at: new Date(Date.now() + STAFF_SESSION_TTL_MS),
   })
+  // Usage count (SPEC §19.4), the transaction's last write.
+  await countStaffLogin(trx, device.tenantId)
   return {
     ok: true,
     staff_token: token,
@@ -130,7 +133,12 @@ export const endStaffSession = async (trx: Tx, auth: AuthContext) => {
   await revokeSession(trx, auth.tenantId, auth.sessionId)
 }
 
+// Every 30 s from each device (§11). The shop's last_device_seen_at for the day
+// (SPEC §19.4) is refreshed at most every 5 minutes per device.
 export const heartbeat = async (trx: Tx, device: DeviceContext, appVersion: string | undefined) => {
-  await q.touchDevice(trx, device.tenantId, device.deviceId, appVersion)
-  return { server_time: iso(new Date()) }
+  const now = new Date()
+  const previous = await q.lockDeviceLastSeen(trx, device.tenantId, device.deviceId)
+  await q.touchDevice(trx, device.tenantId, device.deviceId, appVersion, now)
+  if (deviceSeenIsDue(previous, now)) await markDeviceSeen(trx, device.tenantId, now)
+  return { server_time: iso(now) }
 }

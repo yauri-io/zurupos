@@ -5,6 +5,7 @@ import { writeAudit } from '../../audit/audit.js'
 import type { AuthContext } from '../../auth/context.js'
 import { can } from '../../auth/permissions.js'
 import type { Config } from '../../config/env.js'
+import { countPaidOrder } from '../../billing/usage-stats.js'
 import type { Tx } from '../../db/with-tenant.js'
 import { costOf, toRupiah } from '../../domain/avg-cost.js'
 import { formatCost } from '../../domain/decimal.js'
@@ -364,6 +365,11 @@ export const createOrder = async (trx: Tx, config: Config, auth: AuthContext, in
       },
     })
   }
+
+  // 12. Usage count (SPEC §19.4), the transaction's last write. A repeated
+  //     client_order_id never gets here: it returns at step 1, or loses the race
+  //     at step 6 and rolls back.
+  await countPaidOrder(trx, auth.tenantId, clock.business_date, clock.now)
 
   return { created: true, order: await loadOrder(trx, auth, orderId) }
 }

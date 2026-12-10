@@ -6,6 +6,7 @@ import { invariant, kopiShop, plainKopi, stockOf, type KopiShop } from '../suppo
 import { api, type Json } from '../support/menu.js'
 import { appPool, inTx } from '../support/pg.js'
 import { auditActions } from '../support/roles.js'
+import { statsToday } from '../support/stats.js'
 
 let t: TestApp
 let s: KopiShop
@@ -127,17 +128,21 @@ describe('numbering and idempotency', () => {
   it('the same client_order_id ×5 (sequential) creates one order', async () => {
     const body = order({ lines: [kopi()], payments: [cash(27500, 50000)] })
     const before = await stockOf(t.app, s)
+    const statsBefore = await statsToday(pool, s.tenantId)
     const results = []
     for (let i = 0; i < 5; i++) results.push(await post(body))
     expect(results.map((r) => r.statusCode)).toEqual([201, 200, 200, 200, 200])
     expect(new Set(results.map((r) => r.json<Order>().id)).size).toBe(1)
     expect(results[4]?.json<Order>().change_due).toBe(22500)
     expect(Number(before.beans) - Number((await stockOf(t.app, s)).beans)).toBe(18)
+    // Counted once in the usage stats (SPEC §19.4).
+    expect((await statsToday(pool, s.tenantId)).orders_paid).toBe(statsBefore.orders_paid + 1)
   })
 
   it('the same client_order_id ×5 (parallel) creates one order and deducts once', async () => {
     const body = order({ lines: [kopi()], payments: [cash(27500)] })
     const before = await stockOf(t.app, s)
+    const statsBefore = await statsToday(pool, s.tenantId)
     const results = await Promise.all(Array.from({ length: 5 }, () => post(body)))
     expect(results.every((r) => r.statusCode === 200 || r.statusCode === 201)).toBe(true)
     expect(results.filter((r) => r.statusCode === 201)).toHaveLength(1)
@@ -150,6 +155,7 @@ describe('numbering and idempotency', () => {
     )
     expect(count.rows[0]?.n).toBe(1n)
     expect(await invariant(t.app, s)).toEqual([])
+    expect((await statsToday(pool, s.tenantId)).orders_paid).toBe(statsBefore.orders_paid + 1)
   })
 })
 
