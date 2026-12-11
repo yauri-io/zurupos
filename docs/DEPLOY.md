@@ -98,7 +98,7 @@ The operator console (SPEC §19.8) is two services behind Caddy at `OPS_DOMAIN` 
 2. In `deploy/.env.prod`: `ZURU_OPERATOR_PASSWORD` (random, like the other database passwords), `OPERATOR_TOTP_KEY` (`openssl rand -base64 32`), `OPERATOR_EMAIL` (where the digests go), `OPS_DOMAIN=ops.zurupos.com`, and optionally `BILLING_ENTITY_NAME` and `BILLING_ENTITY_ADDRESS` for the *kuitansi*.
 3. **Before** `up` with B3, create the role on the existing database (the migration grants to it, so it must exist first): `deploy/ops.sh operator-role`. A new database gets the role on its first start.
 4. Update as in section 6.
-5. Create your operator account and add the printed setup key to an authenticator app: `deploy/ops.sh operator-create you@example.com`. The key is shown once; running the command again resets the password and the authenticator.
+5. Create your operator account and add the printed setup key to an authenticator app: `deploy/ops.sh operator-create you@example.com`. The key is shown once; running the command again resets the password and the authenticator. Set the name shop owners see when you work in their shop (*Zuru Support (name)*, SPEC §20) with `deploy/ops.sh operator-rename you@example.com "Your name"`; it changes nothing else.
 6. Open `https://ops.zurupos.com`, sign in, and check *Ringkasan*.
 
 Shop data is deleted from the server, never from the console: *Ringkasan* lists shops whose deletion date has passed, then `deploy/ops.sh delete-shop <shop id> <your email>`.

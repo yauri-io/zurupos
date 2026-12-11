@@ -352,6 +352,25 @@ cmd_operator_create() {
   compose exec -e OWNER_DATABASE_URL="$(owner_url)" operator node dist/operator/cli/create-operator.js "$1"
 }
 
+usage_operator_rename() {
+  cat <<EOF
+Usage: deploy/ops.sh operator-rename EMAIL NAME
+
+Sets the operator's name, the one shop owners see on Zuru support's changes
+(*Zuru Support (NAME)*). The password and authenticator stay as they are.
+EOF
+}
+
+cmd_operator_rename() {
+  if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+    usage_operator_rename
+    return 0
+  fi
+  (($# == 2)) || { usage_operator_rename >&2; return 2; }
+  preflight
+  compose exec -T -e OWNER_DATABASE_URL="$(owner_url)" operator node dist/operator/cli/rename-operator.js "$1" "$2"
+}
+
 usage_delete_shop() {
   cat <<EOF
 Usage: deploy/ops.sh delete-shop [-y] TENANT_ID OPERATOR_EMAIL [--force]
@@ -416,6 +435,7 @@ Commands:
   check-env                   Settings this version needs that .env.prod lacks
   operator-role               Create the console's database role (once, for B3)
   operator-create EMAIL       Create an operator account for the console
+  operator-rename EMAIL NAME  Set the name shops see for an operator
   delete-shop [-y] ID EMAIL [--force]
                               Delete an ended shop's data after its date
   help                        Show this help
@@ -437,6 +457,7 @@ main() {
     check-env) cmd_check_env "$@" ;;
     operator-role) cmd_operator_role "$@" ;;
     operator-create) cmd_operator_create "$@" ;;
+    operator-rename) cmd_operator_rename "$@" ;;
     delete-shop) cmd_delete_shop "$@" ;;
     menu) menu_main ;;
     help | -h | --help) usage ;;

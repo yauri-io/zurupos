@@ -85,6 +85,7 @@ pnpm --filter @zurupos/api scheduler   # report email scheduler (daily/weekly su
 pnpm --filter @zurupos/api operator    # operator API :4100 (SPEC §19.8), with digests and photo cleanup
 pnpm --filter @zurupos/operator dev    # operator console http://localhost:3002 (proxies /op/* to :4100)
 OPERATOR_NEW_NAME=Dewi OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com   # operator account (name shown to shops in support mode); prints the TOTP setup key
+pnpm --filter @zurupos/api operator:rename you@example.com "Dewi"   # the name shops see in support mode; keeps password and TOTP
 pnpm --filter @zurupos/api operator:delete-shop <tenant-id> <operator-email> [--force]   # ended shop's data (D-104)
 # An existing database volume needs the operator role once (a new one gets it at init):
 docker compose exec postgres sh /docker-entrypoint-initdb.d/01-operator-role.sh

@@ -17,6 +17,7 @@
     "seed": "dotenv -e ../../.env -- tsx scripts/seed-demo.ts",
     "operator": "dotenv -e ../../.env -- tsx watch src/operator/server.ts",
     "operator:create": "dotenv -e ../../.env -- sh -c 'OWNER_DATABASE_URL=$MIGRATION_DATABASE_URL tsx src/operator/cli/create-operator.ts \"$0\"'",
+    "operator:rename": "dotenv -e ../../.env -- sh -c 'OWNER_DATABASE_URL=$MIGRATION_DATABASE_URL tsx src/operator/cli/rename-operator.ts \"$@\"' --",
     "operator:delete-shop": "dotenv -e ../../.env -- sh -c 'OWNER_DATABASE_URL=$MIGRATION_DATABASE_URL tsx src/operator/cli/delete-shop.ts \"$@\"' --"
   },
   "dependencies": {
