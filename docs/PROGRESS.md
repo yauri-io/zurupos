@@ -17,6 +17,7 @@ Update this file at the end of every milestone (SPEC §16). Keep entries short: 
 | R3 | Report emails (SPEC §12.6) | ✅ Done, deployed 2026-11-25 | D-075 approved 2026-11-25 |
 | B1 | Subscriptions: facts, status, usage counts (SPEC §19, D-100, D-101) | ✅ Done (reviewed; local, not deployed) | **User review required** |
 | B2 | Subscriptions: enforcement, Langganan, claims, reminders, free shops (D-102, D-103) | 🔍 Awaiting review (local; deploy with B3) | **User review required** |
+| S1 | Support access (SPEC §20, D-105, D-106) | 🔍 Awaiting review (local; not deployed) | **User review required** |
 
 Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · ✅ Done
 
@@ -445,3 +446,19 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - CI on `fb921a9` failed in `flutter analyze` (the void dialog still read the staff provider as a list); fixed in `593eb73`, CI green.
 - **Outage, about 10 minutes, ~11:30 WIB:** the new API refused to start (`Missing required env var MEDIA_PRIVATE_S3_BUCKET`) because the new settings hadn't been added to `deploy/.env.prod` before `up`; Caddy and every site were down until they were. Since then: `deploy/ops.sh check-env` lists the settings `env.prod.example` has and `.env.prod` lacks, and DEPLOY.md §6 runs it (and `build`) before `up`.
 - Still to do: make the shops that existed before B1 free, open-ended (D-104), from the console; release cashier `v0.2.5` (subscription notices).
+
+### S1 Support access — 2026-12-11 (local; not deployed)
+- Done (SPEC §20.1–§20.5, D-105, D-106):
+  - **Migration** `20261211200000_support_access`: role `support` (no PIN, one per shop), tenant table `support_grants`, session kind `support` (grant, operator id and name), system table `support_handoffs`, `operators.name`, outbox kind `support_request`, the operator's new grants.
+  - **Owner:** `GET/POST /v1/support-access[/grant|/extend|/revoke]`; the *Akses bantuan Zuru* card in Pengaturan (1/3/7/14/30 days, extend up to 30 days ahead, turn off, what Zuru can and can't do, last 10 sessions); a banner for owner and managers while on; *Riwayat perubahan* (`GET /v1/audit`, owner-only) with *Zuru Support (name)*.
+  - **Support session:** `POST /v1/auth/support` spends a 60-second one-use handoff; 2 h or the grant's end; the grant is re-checked on every request; every audit entry carries the operator. Dashboard `/support/masuk`, the *Mode bantuan Zuru* bar with *Keluar*, `/support/selesai`. The support user is hidden from users, staff, picker and approver lists and refused by password, PIN and pairing.
+  - **Console:** *Bantuan* column; shop card with *Buka toko*, *Minta akses* / *Minta perpanjangan* (email to the owner, once a day) and the grant history. Handoff rows are deleted a day after expiry by the operator job.
+- Run:
+  - `pnpm db:migrate && pnpm db:migrate:test`
+  - `pnpm --filter @zurupos/api test test/support-access test/operator test/rls test/auth`
+  - e2e (stack up incl. operator and console): `pnpm --filter @zurupos/operator test:e2e e2e/support-access.spec.ts`
+  - an operator with a display name: `OPERATOR_NEW_NAME=Dewi OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com`
+- Tests: API full suite 1344/1345 (the one failure, Mailpit low-stock email, timed out under full parallel load and passes alone); S1 suites `test/support-access test/operator test/rls test/auth` 671 pass. Dashboard unit 127; console unit 2. E2E `support-access` (375 px) and `billing-flow` pass against the rebuilt stack. Lint, typecheck, `format:check` clean; API client regenerated. Postgres 16 locally (CI uses 17).
+- Known issues / not in S1: the audit log shows an entry's data as raw `key: value` pairs (ISO times included); menu import (S2) and pre-filled invites (S3) not started.
+- Deploy notes (when asked): run the migration; give the existing operator a name (re-running `operator-create` with `OPERATOR_NEW_NAME` also issues a new authenticator key; or a one-line `update operators set name = …` as the owner role; or leave it and the email's local part shows).
+

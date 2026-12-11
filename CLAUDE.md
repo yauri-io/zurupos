@@ -84,7 +84,7 @@ pnpm --filter @zurupos/api worker   # outbox worker (sends email to Mailpit)
 pnpm --filter @zurupos/api scheduler   # report email scheduler (daily/weekly summaries, SPEC §12.6)
 pnpm --filter @zurupos/api operator    # operator API :4100 (SPEC §19.8), with digests and photo cleanup
 pnpm --filter @zurupos/operator dev    # operator console http://localhost:3002 (proxies /op/* to :4100)
-OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com   # operator account; prints the TOTP setup key
+OPERATOR_NEW_NAME=Dewi OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com   # operator account (name shown to shops in support mode); prints the TOTP setup key
 pnpm --filter @zurupos/api operator:delete-shop <tenant-id> <operator-email> [--force]   # ended shop's data (D-104)
 # An existing database volume needs the operator role once (a new one gets it at init):
 docker compose exec postgres sh /docker-entrypoint-initdb.d/01-operator-role.sh
@@ -106,6 +106,7 @@ pnpm --filter @zurupos/api test test/public-menu test/rls     # O2: public menu 
 pnpm --filter @zurupos/api test test/operator test/billing test/rls   # B1–B3: subscriptions, operator API, isolation
 pnpm --filter @zurupos/api test test/billing test/rls test/orders  # B1: subscriptions, status, usage counts
 pnpm --filter @zurupos/api test test/billing test/scheduler test/media  # B2: enforcement, claims, private photos, reminders
+pnpm --filter @zurupos/api test test/support-access test/operator test/rls test/auth  # S1: support access, handoffs, isolation
 python3 apps/api/scripts/pricing-cases.py # regenerate pricing fixtures (never edit by hand)
 
 # Lint / typecheck / format (all JS workspaces)
@@ -120,7 +121,7 @@ pnpm --filter @zurupos/dashboard test:e2e:each  # whole suite, one spec per API 
 
 # Operator console (apps/operator)
 pnpm --filter @zurupos/operator test     # unit tests (formatters)
-pnpm --filter @zurupos/operator test:e2e # invite → signup → claim → accept → active (API, operator, dashboard, console running)
+pnpm --filter @zurupos/operator test:e2e # invite → signup → claim → accept → active; support access (API, operator, dashboard, console running)
 
 # API client types (after changing routes/schemas; CI checks they're current)
 pnpm api:client
