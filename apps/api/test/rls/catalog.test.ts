@@ -16,6 +16,7 @@ const SYSTEM_TABLES = [
   'receipt_counters', // B3
   'schema_migrations',
   'signup_invites',
+  'support_handoffs', // S1 (SPEC §20.4)
 ]
 // D-024 lookups, tenants for auth.report_schedule (D-075), and the menu tables
 // for auth.find_public_menu (D-081).
@@ -47,6 +48,7 @@ const OPERATOR_ACCESS_TABLES = [
   'menu_profiles',
   'payment_claims',
   'subscriptions',
+  'support_grants', // S1 (SPEC §20.5)
   'tenant_daily_stats',
   'tenants',
   'users',
@@ -133,7 +135,7 @@ describe('§3.6 #3 — every table has RLS enabled and forced', () => {
       ...OPERATOR_ACCESS_TABLES.map((table) => ({
         table,
         name: 'operator_access',
-        cmd: ['tenants', 'users', 'tenant_daily_stats'].includes(table) ? 'SELECT' : 'ALL',
+        cmd: ['tenants', 'users', 'tenant_daily_stats', 'support_grants'].includes(table) ? 'SELECT' : 'ALL',
         roles: ['zuru_operator'],
         permissive: 'PERMISSIVE',
       })),
@@ -256,6 +258,16 @@ describe('§3.6 #4 — zuru_app cannot bypass RLS', () => {
     }
     expect(privileges['signup_invites']).toEqual({
       table: 'signup_invites',
+      sel: true,
+      ins: false,
+      upd: false,
+      del: false,
+      trunc: false,
+    })
+    // S1 (SPEC §20.4): read a handoff and mark it used (UPDATE (used_at), a
+    // column privilege checked in test/rls/support.test.ts).
+    expect(privileges['support_handoffs']).toEqual({
+      table: 'support_handoffs',
       sel: true,
       ins: false,
       upd: false,

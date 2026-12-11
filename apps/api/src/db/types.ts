@@ -277,6 +277,7 @@ export interface Operators {
   id: Generated<string>
   is_active: Generated<boolean>
   last_login_at: Timestamp | null
+  name: string | null
   password_hash: string
   totp_last_step: bigint | null
   totp_secret_enc: Buffer
@@ -487,6 +488,9 @@ export interface Sessions {
   kind: string
   last_used_at: Generated<Timestamp>
   revoked_at: Timestamp | null
+  support_grant_id: string | null
+  support_operator_id: string | null
+  support_operator_name: string | null
   tenant_id: string
   token_hash: Buffer
   updated_at: Generated<Timestamp>
@@ -540,6 +544,30 @@ export interface Subscriptions {
   yearly_offered: Generated<boolean>
 }
 
+export interface SupportGrants {
+  created_at: Generated<Timestamp>
+  expires_at: Timestamp
+  granted_by_user_id: string
+  id: Generated<string>
+  revoked_at: Timestamp | null
+  revoked_by_user_id: string | null
+  starts_at: Timestamp
+  tenant_id: string
+  updated_at: Generated<Timestamp>
+}
+
+export interface SupportHandoffs {
+  created_at: Generated<Timestamp>
+  expires_at: Timestamp
+  id: Generated<string>
+  operator_id: string
+  operator_name: string
+  tenant_id: string
+  token_hash: Buffer
+  updated_at: Generated<Timestamp>
+  used_at: Timestamp | null
+}
+
 export interface TenantDailyStats {
   business_date: string
   created_at: Generated<Timestamp>
@@ -587,7 +615,7 @@ export interface Users {
   locale: Generated<string>
   name: string
   password_hash: string | null
-  pin_hash: string
+  pin_hash: string | null
   role: string
   tenant_id: string
   updated_at: Generated<Timestamp>
@@ -632,6 +660,8 @@ export interface DB {
   signup_invites: SignupInvites
   stock_movements: StockMovements
   subscriptions: Subscriptions
+  support_grants: SupportGrants
+  support_handoffs: SupportHandoffs
   tenant_daily_stats: TenantDailyStats
   tenants: Tenants
   users: Users

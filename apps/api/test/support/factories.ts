@@ -41,6 +41,8 @@ export const TENANT_TABLES = [
   'tenant_daily_stats',
   // B2 (SPEC §19.7, D-103).
   'billing_email_runs',
+  // Support access, S1 (SPEC §20.2).
+  'support_grants',
 ] as const
 
 export type TenantTable = (typeof TENANT_TABLES)[number]
@@ -333,6 +335,14 @@ export const FACTORIES: Record<TenantTable, (refs: Refs) => Row> = {
     tenant_id: r.tenant,
     kind: 'trial_ending',
     anchor: '2025-01-01',
+  }),
+  // Already over, so it never opens a shop to support in another test.
+  support_grants: (r) => ({
+    id: randomUUID(),
+    tenant_id: r.tenant,
+    granted_by_user_id: ref(r, 'users'),
+    starts_at: new Date(Date.now() - 2 * 86_400_000),
+    expires_at: new Date(Date.now() - 86_400_000),
   }),
   // A past year, so it never meets the row a login or order writes today.
   tenant_daily_stats: (r) => ({

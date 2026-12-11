@@ -38,6 +38,10 @@ const ALLOWLIST: Record<string, Partial<Record<Priv, 'all' | string[]>>> = {
   receipt_counters: { SELECT: 'all', INSERT: 'all', UPDATE: 'all' },
   operator_log: { SELECT: 'all', INSERT: 'all' },
   operator_digest_runs: { SELECT: 'all', INSERT: 'all' },
+  // S1 (SPEC §20.5): the grant's dates; handoffs written and cleaned up (the
+  // cleanup's WHERE needs expires_at, D-106).
+  support_grants: { SELECT: ['expires_at', 'revoked_at', 'tenant_id'] },
+  support_handoffs: { SELECT: ['expires_at'], INSERT: 'all' },
 }
 
 describe('the role', () => {
@@ -89,12 +93,14 @@ describe('grants equal the §19.5 allowlist, column by column', () => {
     expect(actual).toEqual(ALLOWLIST)
   })
 
-  it('no DELETE or TRUNCATE anywhere, and no function to execute in auth', async () => {
+  it('no DELETE or TRUNCATE anywhere but old handoffs, and no function to execute in auth', async () => {
     const { rows } = await op.query(`
-      select c.relname from pg_class c
+      select c.relname, has_table_privilege(c.oid, 'DELETE') as del, has_table_privilege(c.oid, 'TRUNCATE') as trunc
+      from pg_class c
       where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
         and (has_table_privilege(c.oid, 'DELETE') or has_table_privilege(c.oid, 'TRUNCATE'))`)
-    expect(rows).toEqual([])
+    // SPEC §20.5: the handoff cleanup, a system table holding no shop data.
+    expect(rows).toEqual([{ relname: 'support_handoffs', del: true, trunc: false }])
     const fns = await op.query(`
       select p.proname from pg_proc p where p.pronamespace = 'auth'::regnamespace
         and has_function_privilege(p.oid, 'EXECUTE')`)
@@ -127,6 +133,7 @@ describe('operator_access policies', () => {
       'menu_profiles',
       'payment_claims',
       'subscriptions',
+      'support_grants',
       'tenant_daily_stats',
       'tenants',
       'users',
@@ -139,6 +146,7 @@ describe('operator_access policies', () => {
       'menu_profiles',
       'payment_claims',
       'subscriptions',
+      'support_grants',
       'tenant_daily_stats',
       'tenants',
       'users',
