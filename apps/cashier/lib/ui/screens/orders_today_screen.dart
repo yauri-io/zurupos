@@ -340,7 +340,7 @@ class _VoidDialogState extends ConsumerState<VoidDialog> {
     final l = context.l10n;
     final me = ref.watch(currentUserProvider);
     final approvers = widget.needsApproval
-        ? (ref.watch(staffListProvider).value ?? const <StaffMember>[])
+        ? (ref.watch(staffListProvider).value?.staff ?? const <StaffMember>[])
               .where((s) => s.canApprove && s.id != me?.id)
               .toList()
         : const <StaffMember>[];
