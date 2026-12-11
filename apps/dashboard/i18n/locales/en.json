@@ -22,13 +22,15 @@
     "heatmap": "Busy hours",
     "menu_matrix": "Menu review",
     "online_menu": "Online menu",
+    "audit": "Change history",
     "billing": "Subscription"
   },
   "roles": {
     "owner": "Owner",
     "manager": "Manager",
     "cashier": "Cashier",
-    "employee": "Employee"
+    "employee": "Employee",
+    "support": "Zuru Support"
   },
   "common": {
     "save": "Save",
@@ -46,7 +48,8 @@
     "search": "Search…",
     "move_up": "Move up",
     "move_down": "Move down",
-    "help": "Help"
+    "help": "Help",
+    "cancel": "Cancel"
   },
   "auth": {
     "login_title": "Sign in to the dashboard",
@@ -763,6 +766,90 @@
       "claim_rejected": "Transfer report rejected",
       "free_started": "Shop made free",
       "free_ended": "Free period ended"
+    }
+  },
+  "support": {
+    "bar": "Zuru support mode · {shop} · until {until} · {name}",
+    "leave": "Leave",
+    "banner": "Zuru support access is on until {until}.",
+    "manage": "Manage access",
+    "who": "Zuru Support ({name})",
+    "enter": {
+      "title": "Enter as Zuru Support",
+      "opening": "Opening the shop's dashboard…",
+      "failed_title": "This link doesn't work",
+      "failed_body": "The link works once, within 60 seconds. Open the shop again from the console, and check the owner still grants access."
+    },
+    "ended": {
+      "title": "Support session ended",
+      "body": "Access to this shop is closed: the owner turned it off, it ran out, or you left. Open it again from the console if access is still on."
+    },
+    "card": {
+      "title": "Zuru support access",
+      "intro": "Let the Zuru team into the dashboard to help set up the shop. Only you can grant access, for as long as you choose.",
+      "off": "Off",
+      "on_until": "On until {until}",
+      "granted_by": "Granted by {name}, {at}",
+      "grant_for": "Grant access for:",
+      "days": "{n} day | {n} days",
+      "extend": "Extend:",
+      "cap": "Access lasts at most 30 days from now.",
+      "turn_off": "Turn off access",
+      "turn_off_title": "Turn off Zuru support access?",
+      "turn_off_body": "The Zuru team leaves the dashboard at once and can't come back until you grant access again.",
+      "ended": "The subscription has ended, so support access can't be granted.",
+      "granted": "Support access granted",
+      "extended": "Support access extended",
+      "turned_off": "Support access turned off",
+      "can_title": "What the Zuru team can do",
+      "cannot_title": "What it can't",
+      "can": {
+        "menu": "Set up categories, menu items and prices",
+        "modifiers": "Set up modifiers (size, milk, toppings)",
+        "recipes": "Build recipes and ingredients",
+        "stock": "Record stock in, waste and stock counts",
+        "online": "Item photos and display on the online menu"
+      },
+      "cannot": {
+        "orders": "Take or void orders",
+        "sales": "See sales, reports, costs or margins",
+        "staff": "Manage staff and devices",
+        "settings": "Change shop settings",
+        "billing": "Open the subscription and payments"
+      },
+      "audit_note": "Every change the Zuru team makes shows in the change history as Zuru Support, with the person's name.",
+      "sessions": "Recent support sessions"
+    }
+  },
+  "audit": {
+    "intro": "Important changes in the shop: prices, recipes, stock counts, staff, devices, settings and support access. Newest first.",
+    "empty": "No changes yet.",
+    "more": "Load more",
+    "actions": {
+      "user_create": "Staff added",
+      "user_update": "Staff details changed",
+      "user_role_change": "Staff role changed",
+      "user_deactivate": "Staff deactivated",
+      "user_pin_reset": "PIN changed",
+      "user_password_reset": "Password changed",
+      "user_invite_accept": "Manager invite accepted",
+      "device_pair": "Device paired",
+      "device_revoke": "Device removed",
+      "tenant_signup": "Shop signed up",
+      "settings_change": "Settings changed",
+      "menu_price_change": "Price changed",
+      "recipe_change": "Recipe changed",
+      "option_effects_change": "Modifier effects changed",
+      "stock_count": "Stock counted",
+      "order_void": "Order voided",
+      "order_custom_discount": "Custom discount",
+      "online_menu_publish": "Online menu published",
+      "online_menu_unpublish": "Online menu taken down",
+      "online_menu_slug": "Online menu address changed",
+      "support_grant": "Zuru support access granted",
+      "support_extend": "Zuru support access extended",
+      "support_revoke": "Zuru support access turned off",
+      "support_session_start": "Zuru team entered the dashboard"
     }
   }
 }

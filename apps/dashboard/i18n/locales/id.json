@@ -22,13 +22,15 @@
     "heatmap": "Jam ramai",
     "menu_matrix": "Evaluasi menu",
     "online_menu": "Menu online",
+    "audit": "Riwayat perubahan",
     "billing": "Langganan"
   },
   "roles": {
     "owner": "Pemilik",
     "manager": "Manajer",
     "cashier": "Kasir",
-    "employee": "Karyawan"
+    "employee": "Karyawan",
+    "support": "Zuru Support"
   },
   "common": {
     "save": "Simpan",
@@ -46,7 +48,8 @@
     "search": "Cari…",
     "move_up": "Naikkan",
     "move_down": "Turunkan",
-    "help": "Bantuan"
+    "help": "Bantuan",
+    "cancel": "Batal"
   },
   "auth": {
     "login_title": "Masuk ke dasbor",
@@ -763,6 +766,90 @@
       "claim_rejected": "Laporan transfer ditolak",
       "free_started": "Kedai digratiskan",
       "free_ended": "Masa gratis berakhir"
+    }
+  },
+  "support": {
+    "bar": "Mode bantuan Zuru · {shop} · sampai {until} · {name}",
+    "leave": "Keluar",
+    "banner": "Akses bantuan Zuru aktif sampai {until}.",
+    "manage": "Atur akses",
+    "who": "Zuru Support ({name})",
+    "enter": {
+      "title": "Masuk sebagai Zuru Support",
+      "opening": "Membuka dasbor kedai…",
+      "failed_title": "Link tidak berlaku",
+      "failed_body": "Link ini hanya bisa dipakai sekali dan berlaku 60 detik. Buka lagi dari konsol, dan pastikan pemilik masih memberi akses."
+    },
+    "ended": {
+      "title": "Sesi bantuan selesai",
+      "body": "Akses ke kedai ini sudah ditutup: dimatikan pemilik, habis waktunya, atau Anda keluar. Buka lagi dari konsol bila akses masih aktif."
+    },
+    "card": {
+      "title": "Akses bantuan Zuru",
+      "intro": "Izinkan tim Zuru masuk ke dasbor untuk membantu menyiapkan kedai. Hanya Anda yang bisa memberi akses, untuk waktu yang Anda pilih.",
+      "off": "Tidak aktif",
+      "on_until": "Aktif sampai {until}",
+      "granted_by": "Diberikan oleh {name}, {at}",
+      "grant_for": "Beri akses selama:",
+      "days": "{n} hari | {n} hari",
+      "extend": "Perpanjang:",
+      "cap": "Akses paling lama 30 hari dari sekarang.",
+      "turn_off": "Matikan akses",
+      "turn_off_title": "Matikan akses bantuan Zuru?",
+      "turn_off_body": "Tim Zuru langsung keluar dari dasbor dan tidak bisa masuk lagi sampai Anda memberi akses baru.",
+      "ended": "Langganan berakhir, jadi akses bantuan tidak bisa diberikan.",
+      "granted": "Akses bantuan diberikan",
+      "extended": "Akses bantuan diperpanjang",
+      "turned_off": "Akses bantuan dimatikan",
+      "can_title": "Yang bisa dilakukan tim Zuru",
+      "cannot_title": "Yang tidak bisa",
+      "can": {
+        "menu": "Menyiapkan kategori, menu dan harga",
+        "modifiers": "Mengatur pilihan (ukuran, susu, topping)",
+        "recipes": "Menyusun resep dan bahan",
+        "stock": "Mencatat stok masuk, terbuang dan hitung stok",
+        "online": "Foto dan tampilan item di menu online"
+      },
+      "cannot": {
+        "orders": "Membuat atau membatalkan pesanan",
+        "sales": "Melihat penjualan, laporan, HPP dan margin",
+        "staff": "Mengatur staf dan perangkat",
+        "settings": "Mengubah pengaturan kedai",
+        "billing": "Membuka langganan dan pembayaran"
+      },
+      "audit_note": "Setiap perubahan oleh tim Zuru tercatat di Riwayat perubahan sebagai Zuru Support, dengan nama petugasnya.",
+      "sessions": "Sesi bantuan terakhir"
+    }
+  },
+  "audit": {
+    "intro": "Perubahan penting di kedai: harga, resep, stok yang dihitung, staf, perangkat, pengaturan dan akses bantuan. Yang terbaru di atas.",
+    "empty": "Belum ada perubahan.",
+    "more": "Muat lebih banyak",
+    "actions": {
+      "user_create": "Staf ditambahkan",
+      "user_update": "Data staf diubah",
+      "user_role_change": "Peran staf diubah",
+      "user_deactivate": "Staf dinonaktifkan",
+      "user_pin_reset": "PIN diganti",
+      "user_password_reset": "Kata sandi diganti",
+      "user_invite_accept": "Undangan manajer diterima",
+      "device_pair": "Perangkat dipasang",
+      "device_revoke": "Perangkat dilepas",
+      "tenant_signup": "Kedai didaftarkan",
+      "settings_change": "Pengaturan diubah",
+      "menu_price_change": "Harga diubah",
+      "recipe_change": "Resep diubah",
+      "option_effects_change": "Efek pilihan diubah",
+      "stock_count": "Stok dihitung",
+      "order_void": "Pesanan dibatalkan",
+      "order_custom_discount": "Diskon manual",
+      "online_menu_publish": "Menu online ditayangkan",
+      "online_menu_unpublish": "Menu online diturunkan",
+      "online_menu_slug": "Alamat menu online diganti",
+      "support_grant": "Akses bantuan Zuru diberikan",
+      "support_extend": "Akses bantuan Zuru diperpanjang",
+      "support_revoke": "Akses bantuan Zuru dimatikan",
+      "support_session_start": "Tim Zuru masuk ke dasbor"
     }
   }
 }

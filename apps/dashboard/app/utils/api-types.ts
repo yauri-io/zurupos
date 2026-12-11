@@ -74,3 +74,7 @@ export type User = Ok<'/v1/users', 'get'>['users'][number]
 export type Device = Ok<'/v1/devices', 'get'>['devices'][number]
 export type OnlineMenu = Ok<'/v1/online-menu', 'get'>
 export type OnlineImg = NonNullable<OnlineMenu['logo']>
+// Support access (SPEC §20.2, §20.5) and the owner's change history.
+export type SupportAccess = Ok<'/v1/support-access', 'get'>
+export type AuditPage = Ok<'/v1/audit', 'get'>
+export type AuditEntry = AuditPage['entries'][number]

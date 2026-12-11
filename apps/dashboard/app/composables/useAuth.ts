@@ -27,9 +27,10 @@ export const useAuth = () => {
   }
 
   const logout = async () => {
+    const support = me.value?.session.kind === 'support'
     await unwrap(api.POST('/v1/auth/logout'))
     me.value = null
-    await navigateTo('/login')
+    await navigateTo(support ? '/support/selesai' : '/login')
   }
 
   const can = (permission: string) => me.value?.permissions.includes(permission) ?? false

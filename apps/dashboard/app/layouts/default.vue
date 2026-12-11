@@ -51,6 +51,7 @@ const items = computed<NavigationMenuItem[]>(() =>
       show: can('devices.manage'),
     },
     { label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings', show: can('settings.manage') },
+    { label: t('nav.audit'), icon: 'i-lucide-history', to: '/audit', show: can('audit.view') },
     { label: t('nav.billing'), icon: 'i-lucide-wallet', to: '/billing', show: can('billing.view') },
   ]
     // An ended shop's owner only has Langganan and Menu online (SPEC §19.3, D-103).
@@ -98,6 +99,8 @@ const items = computed<NavigationMenuItem[]>(() =>
     <!-- The page's panel is at least a screen high (min-h-svh); with the banner
          above it, let it shrink so its own body scrolls instead. -->
     <div class="flex flex-1 min-w-0 flex-col h-svh [&>*:last-child]:min-h-0 [&>*:last-child]:flex-1">
+      <SupportBar class="shrink-0" />
+      <SupportAccessBanner class="shrink-0" />
       <SubscriptionBanner class="shrink-0" />
       <slot />
     </div>

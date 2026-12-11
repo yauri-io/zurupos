@@ -3,6 +3,7 @@ definePageMeta({ permission: 'settings.manage' })
 const { t } = useI18n()
 const api = useApi()
 const run = useAction()
+const { can } = useAuth()
 useHead({ title: () => t('nav.settings') })
 
 const METHODS = ['cash', 'qris', 'debit', 'credit', 'transfer', 'other'] as const
@@ -260,5 +261,9 @@ const save = async () => {
 
       <UButton type="submit" size="lg" class="self-start" :disabled="!valid" :label="t('common.save')" />
     </UForm>
+    <!-- SPEC §20.2: outside the settings form, each button acts at once. -->
+    <div v-if="can('support.manage')" class="max-w-2xl mt-8">
+      <SupportAccessCard />
+    </div>
   </PagePanel>
 </template>

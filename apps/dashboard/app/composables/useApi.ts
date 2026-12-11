@@ -33,7 +33,16 @@ export const useApi = () => {
       return request
     },
   }
+  // A support session that ends mid-page (turned off, expired) goes to the
+  // "session ended" page, not the owner's login form (SPEC §20.4).
+  const supportEnded: Middleware = {
+    onResponse({ response }) {
+      if (response.status === 401 && isSupportTab()) void navigateTo('/support/selesai')
+      return response
+    },
+  }
   client.use(language)
+  client.use(supportEnded)
   return client
 }
 
