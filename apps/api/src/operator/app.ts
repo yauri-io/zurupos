@@ -21,6 +21,7 @@ import { claimRoutes } from './modules/claims/routes.js'
 import { inviteRoutes } from './modules/invites/routes.js'
 import { shopRoutes } from './modules/shops/routes.js'
 import { summaryRoutes } from './modules/summary/routes.js'
+import { supportRoutes } from './modules/support/routes.js'
 import { findSession, OPERATOR_COOKIE } from './session.js'
 
 export type OperatorDeps = {
@@ -101,6 +102,7 @@ export const buildOperatorApp = async ({
       await v1.register(shopRoutes, { db, config })
       await v1.register(claimRoutes, { db, config, privateMedia })
       await v1.register(inviteRoutes, { db, config })
+      await v1.register(supportRoutes, { db, config })
     },
     { prefix: '/op/v1' },
   )

@@ -23,6 +23,18 @@ export const formatLongDay = (day: string, locale: EmailLocale): string =>
     timeZone: 'UTC',
   }).format(new Date(`${day}T00:00:00Z`))
 
+// A moment in the shop's timezone: "Kamis, 26 November 2026 14.30".
+export const formatLongDateTime = (at: Date, timeZone: string, locale: EmailLocale): string =>
+  new Intl.DateTimeFormat(tag(locale), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  }).format(at)
+
 // "Kamis, 26 Nov" for subjects.
 export const formatShortDay = (day: string, locale: EmailLocale): string =>
   new Intl.DateTimeFormat(tag(locale), {

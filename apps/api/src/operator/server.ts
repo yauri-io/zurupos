@@ -9,6 +9,7 @@ import { buildOperatorApp } from './app.js'
 import { loadOperatorConfig } from './config.js'
 import { runDigests } from './jobs/digest.js'
 import { deleteOldProofs } from './jobs/proof-cleanup.js'
+import { deleteOldHandoffs } from './modules/support/queries.js'
 
 const config = loadOperatorConfig()
 let logIdleError = (err: Error) => {
@@ -35,6 +36,8 @@ const jobs = async () => {
     if (digests.sent > 0) app.log.info(digests, 'operator digests')
     const proofs = await deleteOldProofs(db, privateMedia)
     if (proofs > 0) app.log.info({ proofs }, 'old receipt photos deleted')
+    const handoffs = await deleteOldHandoffs(db)
+    if (handoffs > 0) app.log.info({ handoffs }, 'old support handoffs deleted')
   } catch (err) {
     app.log.error({ err }, 'operator jobs failed')
   }

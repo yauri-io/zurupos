@@ -5,6 +5,7 @@ import { addDays, type SubscriptionStatus } from '../../../domain/subscription-s
 import { apiError } from '../../../http/errors.js'
 import { iso, isoOrNull, money } from '../../../http/serialize.js'
 import * as q from './queries.js'
+import { supportCard } from '../support/service.js'
 import { goneQuiet, stateOf } from './state.js'
 
 const waLink = (phone: string | null) => {
@@ -42,6 +43,8 @@ export const presentShop = (r: q.ShopRow) => {
     last_order_at: isoOrNull(r.last_order_at),
     last_device_seen_at: isoOrNull(r.last_device_seen_at),
     orders_7d: r.orders_7d,
+    // Kolom *Bantuan* (SPEC §20.5): when the shop's support access ends, if on.
+    support_until: isoOrNull(r.support_until),
     gone_quiet: goneQuiet(r, s),
     due_for_deletion: s.status === 'ended' && s.delete_after !== null && r.today > s.delete_after,
   }
@@ -65,16 +68,18 @@ export const shopDetail = async (db: Kysely<DB>, tenantId: string) => {
   const [row] = await q.shopRows(db, { id: tenantId })
   if (!row) throw apiError('NOT_FOUND')
   const from = addDays(row.today, -29)
-  const [days, events, claims, menuPublished] = await Promise.all([
+  const [days, events, claims, menuPublished, support] = await Promise.all([
     q.dailyOrders(db, tenantId, from),
     q.events(db, tenantId),
     q.claimsOf(db, tenantId),
     q.menuPublished(db, tenantId),
+    supportCard(db, tenantId),
   ])
   const byDay = new Map(days.map((d) => [d.business_date, d]))
   return {
     shop: presentShop(row),
     menu_published: menuPublished,
+    support,
     daily: Array.from({ length: 30 }, (_, i) => {
       const date = addDays(from, i)
       const d = byDay.get(date)

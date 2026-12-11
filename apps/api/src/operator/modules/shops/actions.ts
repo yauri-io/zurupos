@@ -74,7 +74,7 @@ type Plan = {
 
 const textOrNull = (v: string | null | undefined) => (v?.trim() ? v.trim() : null)
 
-const lockShop = async (trx: Trx, tenantId: string) => {
+export const lockShop = async (trx: Trx, tenantId: string) => {
   const [row] = await shopRows(trx, { id: tenantId, lock: true })
   if (!row) throw apiError('NOT_FOUND')
   return row

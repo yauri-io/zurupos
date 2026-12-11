@@ -15,6 +15,8 @@ export type EmailKind =
   // From the operator console (B3): to an owner, and the operator's digests.
   | 'billing_notice'
   | 'operator_digest'
+  // The operator asks the owner for support access (S1, SPEC §20.2).
+  | 'support_request'
 
 // A digest to the operator belongs to no shop (tenantId null); every other
 // email does (a check on outbox enforces it).

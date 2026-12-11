@@ -2,7 +2,9 @@
 // Runs as the migration role (operators are owner-managed; the console's role
 // can't add operators):
 //   OWNER_DATABASE_URL=… OPERATOR_TOTP_KEY=… node dist/operator/cli/create-operator.js you@example.com
-// The password comes from OPERATOR_NEW_PASSWORD or is asked for. Prints the
+// The password comes from OPERATOR_NEW_PASSWORD or is asked for. OPERATOR_NEW_NAME,
+// if set, is the name shop owners see on Zuru support's changes (SPEC §20.3,
+// D-106); without one they see the part of the email before the @. Prints the
 // otpauth link and the setup key for the authenticator app, once.
 import { createInterface } from 'node:readline'
 import { hashSecret } from '../../auth/secrets.js'
@@ -39,15 +41,21 @@ if (password.length < 12) {
   console.error('The password must be at least 12 characters.')
   process.exit(2)
 }
+const name = process.env['OPERATOR_NEW_NAME']?.trim() || null
+if (name !== null && name.length > 80) {
+  console.error('OPERATOR_NEW_NAME must be at most 80 characters.')
+  process.exit(2)
+}
 const key = loadTotpKey(process.env)
 const db = createDb(required(process.env, 'OWNER_DATABASE_URL'), 1, () => {})
 try {
   const secret = newTotpSecret()
   await db
     .insertInto('operators')
-    .values({ email, password_hash: await hashSecret(password), totp_secret_enc: seal(key, secret) })
+    .values({ email, name, password_hash: await hashSecret(password), totp_secret_enc: seal(key, secret) })
     .onConflict((oc) =>
       oc.column('email').doUpdateSet((eb) => ({
+        name: eb.fn.coalesce('excluded.name', 'operators.name'),
         password_hash: eb.ref('excluded.password_hash'),
         totp_secret_enc: eb.ref('excluded.totp_secret_enc'),
         totp_last_step: null,

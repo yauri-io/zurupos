@@ -32,6 +32,7 @@ export type ShopRow = {
   orders_7d: number
   orders_last2: number
   orders_before: number
+  support_until: Date | null
 }
 
 // `lock` takes the subscription row FOR UPDATE (actions, §19.8).
@@ -53,7 +54,9 @@ export const shopRows = async (db: Db, opts: { id?: string; lock?: boolean } = {
            st.last_order_at, st.last_device_seen_at,
            coalesce(st.orders_7d, 0)::int as orders_7d,
            coalesce(st.orders_last2, 0)::int as orders_last2,
-           coalesce(st.orders_before, 0)::int as orders_before
+           coalesce(st.orders_before, 0)::int as orders_before,
+           (select max(g.expires_at) from support_grants g
+            where g.tenant_id = b.id and g.revoked_at is null and g.expires_at > now()) as support_until
     from base b
     join subscriptions s on s.tenant_id = b.id
     left join lateral (
