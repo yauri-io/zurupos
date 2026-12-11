@@ -439,3 +439,9 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
   - e2e: `pnpm --filter @zurupos/operator test:e2e` (API, operator API, dashboard and console running)
 - Tests: API 1224, all pass (operator: TOTP 8, auth 21, actions 19, invites 4, jobs 5, deletion 4; RLS 410). Dashboard unit 127, e2e `signup` and `billing` re-run; console unit 2, e2e invite → signup → claim → accept → active. Lint, typecheck, `format:check` clean; API client regenerated (signup `invite`). Landing 30. Postgres 16 in the agent's sandbox (CI uses 17).
 - Known issues / not in B3: promoters and commissions (B4); the invite's promoter can only be set by SQL until then. The *kuitansi* names "ZuruPOS" until the legal entity exists (`BILLING_ENTITY_*`). Digests for a day the job missed entirely are not caught up.
+
+### B2 + B3 deployed — 2026-12-11
+- Production runs `2026.12.11-593eb73` (API, dashboard, menu, operator API and console at `ops.zurupos.com`). DNS `A ops`, Proxied, and `ops.zurupos.com` in the Origin Rule. `zuru_operator` created with `deploy/ops.sh operator-role`; the first operator account with `deploy/ops.sh operator-create`.
+- CI on `fb921a9` failed in `flutter analyze` (the void dialog still read the staff provider as a list); fixed in `593eb73`, CI green.
+- **Outage, about 10 minutes, ~11:30 WIB:** the new API refused to start (`Missing required env var MEDIA_PRIVATE_S3_BUCKET`) because the new settings hadn't been added to `deploy/.env.prod` before `up`; Caddy and every site were down until they were. Since then: `deploy/ops.sh check-env` lists the settings `env.prod.example` has and `.env.prod` lacks, and DEPLOY.md §6 runs it (and `build`) before `up`.
+- Still to do: make the shops that existed before B1 free, open-ended (D-104), from the console; release cashier `v0.2.5` (subscription notices).
