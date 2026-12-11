@@ -460,5 +460,6 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
   - an operator with a display name: `OPERATOR_NEW_NAME=Dewi OPERATOR_NEW_PASSWORD=… pnpm --filter @zurupos/api operator:create you@example.com`
 - Tests: API full suite 1344/1345 (the one failure, Mailpit low-stock email, timed out under full parallel load and passes alone); S1 suites `test/support-access test/operator test/rls test/auth` 671 pass. Dashboard unit 127; console unit 2. E2E `support-access` (375 px) and `billing-flow` pass against the rebuilt stack. Lint, typecheck, `format:check` clean; API client regenerated. Postgres 16 locally (CI uses 17).
 - Known issues / not in S1: the audit log shows an entry's data as raw `key: value` pairs (ISO times included); menu import (S2) and pre-filled invites (S3) not started.
-- Deploy notes (when asked): run the migration; give the existing operator a name (re-running `operator-create` with `OPERATOR_NEW_NAME` also issues a new authenticator key; or a one-line `update operators set name = …` as the owner role; or leave it and the email's local part shows).
+- Deploy notes (when asked): run the migration; give the existing operator a name with `deploy/ops.sh operator-rename EMAIL NAME` (only the name changes; without one the email's local part shows).
+- S1 review (2026-12-11): approved. Added `operator:rename` (name only, keeps password and authenticator). Follow-up for later: readable Bahasa for price change, recipe change and `support.*` entries in *Riwayat perubahan* (now raw `key: value`).
 
