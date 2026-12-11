@@ -160,6 +160,41 @@ const canSubmit = computed(() => {
   return true
 })
 
+// Support access (SPEC §20.4, §20.5). The handoff link works once, for 60 s,
+// so it opens straight away; if the browser blocks the tab, it's shown instead.
+const support = computed(() => data.value?.support)
+const supportBusy = ref(false)
+const blockedLink = ref<string | null>(null)
+const openShop = async () => {
+  supportBusy.value = true
+  blockedLink.value = null
+  const tab = window.open('', '_blank')
+  try {
+    const { url } = await ops<{ url: string }>(`/shops/${id.value}/support/open`, {
+      method: 'POST',
+      body: {},
+    })
+    if (tab) {
+      tab.opener = null
+      tab.location.href = url
+    } else blockedLink.value = url
+  } catch (err) {
+    tab?.close()
+    notify.failed(err)
+  } finally {
+    supportBusy.value = false
+  }
+}
+const requestSupport = async () => {
+  supportBusy.value = true
+  const ok = await act(
+    () => ops(`/shops/${id.value}/support/request`, { method: 'POST', body: {} }),
+    t('support.requested_toast'),
+  )
+  if (ok) data.value = await ops<ShopDetail>(`/shops/${id.value}`)
+  supportBusy.value = false
+}
+
 const eventLabel = (e: BillingEvent) => {
   const base = t(`events.${e.kind}`, { n: e.days ?? 0 })
   const parts = [base]
@@ -336,87 +371,140 @@ const changes = (e: BillingEvent) => {
         </UCard>
       </div>
 
-      <UCard class="self-start">
-        <template #header>
-          <h2 class="font-semibold">{{ t('actions.title') }}</h2>
-        </template>
-        <div class="flex flex-col gap-2">
-          <UButton
-            :label="t('actions.record_payment')"
-            icon="i-lucide-banknote"
-            @click="start('record-payment')"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-calendar-plus"
-            :label="inTrial ? t('actions.extend_trial') : t('actions.add_days')"
-            @click="start('add-days')"
-          />
-          <UButton
-            v-if="!shop.free || shop.free_until"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-gift"
-            :label="t('actions.free')"
-            @click="start('free')"
-          />
-          <UButton
-            v-if="shop.free"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-gift"
-            :label="t('actions.end_free')"
-            @click="start('end-free')"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-repeat"
-            :label="shop.yearly_offered ? t('actions.yearly_off') : t('actions.yearly_on')"
-            @click="toggleYearly"
-          />
-          <UButton
-            v-if="!shop.paused_manually_at"
-            color="warning"
-            variant="outline"
-            icon="i-lucide-pause"
-            :label="t('actions.pause')"
-            @click="start('pause')"
-          />
-          <UButton
-            v-else
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-play"
-            :label="t('actions.resume')"
-            @click="start('resume')"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-calendar-cog"
-            :label="t('actions.correct_dates')"
-            @click="start('correct-dates')"
-          />
-          <UButton
-            v-if="data.menu_published"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-eye-off"
-            :label="t('actions.unpublish')"
-            @click="start('unpublish-menu')"
-          />
-          <UButton
-            v-if="!shop.ended_at"
-            color="error"
-            variant="outline"
-            icon="i-lucide-circle-stop"
-            :label="t('actions.end')"
-            @click="start('end')"
-          />
-        </div>
-      </UCard>
+      <div class="flex flex-col gap-6 self-start">
+        <UCard v-if="support" data-testid="support-card">
+          <template #header>
+            <h2 class="font-semibold">{{ t('support.title') }}</h2>
+          </template>
+          <div class="flex flex-col gap-3 text-sm">
+            <p v-if="support.active_until" data-testid="support-active">
+              {{ t('support.active_until', { when: formatInstant(support.active_until, locale) }) }}
+            </p>
+            <p v-else class="text-muted">{{ t('support.off') }}</p>
+            <UButton
+              v-if="support.active_until"
+              icon="i-lucide-external-link"
+              :label="t('support.open')"
+              :loading="supportBusy"
+              data-testid="support-open"
+              @click="openShop"
+            />
+            <p v-if="blockedLink" class="break-all">
+              {{ t('support.popup_blocked') }}
+              <a :href="blockedLink" target="_blank" rel="noopener noreferrer" class="underline">{{
+                blockedLink
+              }}</a>
+            </p>
+            <UButton
+              v-if="!shop.ended_at"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-mail"
+              :label="support.active_until ? t('support.request_more') : t('support.request')"
+              :loading="supportBusy"
+              data-testid="support-request"
+              @click="requestSupport"
+            />
+            <p v-if="support.requested_at" class="text-xs text-muted">
+              {{ t('support.requested', { when: formatInstant(support.requested_at, locale) }) }}
+            </p>
+            <div>
+              <h3 class="font-medium mb-1">{{ t('support.history') }}</h3>
+              <p v-if="support.grants.length === 0" class="text-muted">{{ t('support.no_grants') }}</p>
+              <ul class="flex flex-col gap-1 text-xs text-muted">
+                <li v-for="(g, i) in support.grants" :key="i">
+                  {{ t('support.grant_row', { until: formatInstant(g.expires_at, locale) }) }}
+                  <template v-if="g.revoked_at">
+                    · {{ t('support.revoked', { when: formatInstant(g.revoked_at, locale) }) }}</template
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </UCard>
+
+        <UCard>
+          <template #header>
+            <h2 class="font-semibold">{{ t('actions.title') }}</h2>
+          </template>
+          <div class="flex flex-col gap-2">
+            <UButton
+              :label="t('actions.record_payment')"
+              icon="i-lucide-banknote"
+              @click="start('record-payment')"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-calendar-plus"
+              :label="inTrial ? t('actions.extend_trial') : t('actions.add_days')"
+              @click="start('add-days')"
+            />
+            <UButton
+              v-if="!shop.free || shop.free_until"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-gift"
+              :label="t('actions.free')"
+              @click="start('free')"
+            />
+            <UButton
+              v-if="shop.free"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-gift"
+              :label="t('actions.end_free')"
+              @click="start('end-free')"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-repeat"
+              :label="shop.yearly_offered ? t('actions.yearly_off') : t('actions.yearly_on')"
+              @click="toggleYearly"
+            />
+            <UButton
+              v-if="!shop.paused_manually_at"
+              color="warning"
+              variant="outline"
+              icon="i-lucide-pause"
+              :label="t('actions.pause')"
+              @click="start('pause')"
+            />
+            <UButton
+              v-else
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-play"
+              :label="t('actions.resume')"
+              @click="start('resume')"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-calendar-cog"
+              :label="t('actions.correct_dates')"
+              @click="start('correct-dates')"
+            />
+            <UButton
+              v-if="data.menu_published"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-eye-off"
+              :label="t('actions.unpublish')"
+              @click="start('unpublish-menu')"
+            />
+            <UButton
+              v-if="!shop.ended_at"
+              color="error"
+              variant="outline"
+              icon="i-lucide-circle-stop"
+              :label="t('actions.end')"
+              @click="start('end')"
+            />
+          </div>
+        </UCard>
+      </div>
     </div>
 
     <UModal

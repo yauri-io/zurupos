@@ -69,7 +69,9 @@
     "last_device": "Perangkat terakhir",
     "empty": "Belum ada toko.",
     "quiet": "Sepi",
-    "open_ended": "Tanpa batas"
+    "open_ended": "Tanpa batas",
+    "support": "Bantuan",
+    "support_until": "sampai {when}"
   },
   "detail": {
     "facts": "Fakta langganan",
@@ -185,6 +187,25 @@
     "not_paused": "Toko tidak sedang dijeda operator.",
     "already_ended": "Langganan sudah berakhir.",
     "not_free": "Toko tidak sedang gratis.",
-    "invite_closed": "Undangan sudah dipakai atau dibatalkan."
+    "invite_closed": "Undangan sudah dipakai atau dibatalkan.",
+    "support_inactive": "Akses bantuan toko ini tidak aktif.",
+    "once_a_day": "Sudah diminta dalam 24 jam terakhir.",
+    "ended": "Langganan sudah berakhir.",
+    "no_owner_email": "Toko ini tidak punya email pemilik."
+  },
+  "support": {
+    "title": "Akses bantuan",
+    "active_until": "Aktif sampai {when}",
+    "off": "Mati. Pemilik menyalakannya di Pengaturan.",
+    "open": "Buka toko",
+    "request": "Minta akses",
+    "request_more": "Minta perpanjangan",
+    "requested": "Terakhir diminta {when}. Satu permintaan per hari.",
+    "requested_toast": "Email terkirim ke pemilik",
+    "history": "Riwayat akses",
+    "no_grants": "Belum pernah diberi.",
+    "grant_row": "sampai {until}",
+    "revoked": "dimatikan {when}",
+    "popup_blocked": "Browser memblokir tab baru. Buka tautan ini:"
   }
 }

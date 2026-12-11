@@ -30,6 +30,8 @@ export type Shop = {
   orders_7d: number
   gone_quiet: boolean
   due_for_deletion: boolean
+  // When the owner's support access ends, if it's on (SPEC §20.5).
+  support_until: string | null
 }
 
 export type BillingEvent = {
@@ -69,12 +71,19 @@ export type QueuedClaim = Omit<Claim, 'status' | 'reject_reason_public' | 'decid
   reference_code: string
 }
 
+export type SupportCard = {
+  active_until: string | null
+  requested_at: string | null
+  grants: { expires_at: string; revoked_at: string | null }[]
+}
+
 export type ShopDetail = {
   shop: Shop
   menu_published: boolean
   daily: { date: string; orders_paid: number; orders_voided: number; staff_logins: number }[]
   events: BillingEvent[]
   claims: Claim[]
+  support: SupportCard
 }
 
 type Brief = { id: string; name: string; status: Status; coverage_end: string | null }

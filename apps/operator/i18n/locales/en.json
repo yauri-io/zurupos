@@ -69,7 +69,9 @@
     "last_device": "Last device",
     "empty": "No shops yet.",
     "quiet": "Quiet",
-    "open_ended": "Open-ended"
+    "open_ended": "Open-ended",
+    "support": "Support",
+    "support_until": "until {when}"
   },
   "detail": {
     "facts": "Subscription facts",
@@ -185,6 +187,25 @@
     "not_paused": "The shop isn't paused by an operator.",
     "already_ended": "The subscription has already ended.",
     "not_free": "The shop isn't free.",
-    "invite_closed": "The invite has been used or revoked."
+    "invite_closed": "The invite has been used or revoked.",
+    "support_inactive": "Support access isn't on for this shop.",
+    "once_a_day": "Already asked in the last 24 hours.",
+    "ended": "The subscription has ended.",
+    "no_owner_email": "The shop has no owner email."
+  },
+  "support": {
+    "title": "Support access",
+    "active_until": "On until {when}",
+    "off": "Off. The owner turns it on in Settings.",
+    "open": "Open shop",
+    "request": "Ask for access",
+    "request_more": "Ask for more time",
+    "requested": "Last asked {when}. One request a day.",
+    "requested_toast": "Email sent to the owner",
+    "history": "Grants",
+    "no_grants": "Never granted.",
+    "grant_row": "until {until}",
+    "revoked": "turned off {when}",
+    "popup_blocked": "The browser blocked the new tab. Open the link:"
   }
 }
