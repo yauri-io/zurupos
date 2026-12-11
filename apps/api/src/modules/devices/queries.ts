@@ -58,6 +58,8 @@ export const listActiveStaff = (trx: Tx, tenantId: string) =>
     .select(['id', 'name', 'role'])
     .where('tenant_id', '=', tenantId)
     .where('is_active', '=', true)
+    // The staff picker and the void-approver roster: Zuru support is never staff (SPEC §20.3).
+    .where('role', '<>', 'support')
     .orderBy('name')
     .execute()
 

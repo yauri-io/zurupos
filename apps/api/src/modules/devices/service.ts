@@ -88,13 +88,18 @@ export const revokeDevice = async (trx: Tx, auth: AuthContext, deviceId: string)
 
 export const listStaff = async (trx: Tx, device: DeviceContext) => ({
   staff: (await q.listActiveStaff(trx, device.tenantId)).flatMap((u) =>
-    isRole(u.role) ? [{ id: u.id, name: u.name, role: u.role }] : [],
+    isRole(u.role) && u.role !== 'support' ? [{ id: u.id, name: u.name, role: u.role }] : [],
   ),
   subscription: subscriptionBrief(await loadSubscription(trx, device.tenantId)),
 })
 
 export type PinLoginResult =
-  | { ok: true; staff_token: string; expires_at: string; user: { id: string; name: string; role: Role } }
+  | {
+      ok: true
+      staff_token: string
+      expires_at: string
+      user: { id: string; name: string; role: Exclude<Role, 'support'> }
+    }
   | { ok: false; reason: 'invalid' }
   | { ok: false; reason: 'locked'; lockedUntil: Date }
 
@@ -108,7 +113,9 @@ export const pinLogin = async (
   // Before the PIN check, so a refused login never counts towards a lockout (SPEC §19.3).
   await assertServiceOpen(trx, device.tenantId)
   const user = await findActiveUser(trx, device.tenantId, input.userId)
-  if (!user || !isRole(user.role)) throw apiError('NOT_FOUND')
+  // Zuru support has no PIN and never signs in on a device (SPEC §20.3).
+  if (!user || !isRole(user.role) || user.role === 'support' || user.pin_hash === null)
+    throw apiError('NOT_FOUND')
   const check = await verifyPinWithLockout(trx, {
     tenantId: device.tenantId,
     userId: user.id,

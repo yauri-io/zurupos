@@ -15,7 +15,9 @@ import {
 } from '../support/app.js'
 import { createTestApp } from '../support/app.js'
 import * as menu from '../support/menu.js'
-import { appPool, inTx } from '../support/pg.js'
+import { ownerPool } from '../support/billing.js'
+import { appPool, inTx, operatorPool } from '../support/pg.js'
+import { makeSupportOperator, openSupport } from '../support/support-access.js'
 import { buildFullShop, leakedSecrets, type FullShop } from '../support/shops.js'
 import { multipart, solidImage } from '../support/images.js'
 
@@ -172,6 +174,11 @@ const SCAN_ROUTES: Record<string, Caller[]> = {
   'GET /v1/online-menu/preview': ['dashboard', 'staff'],
   // Billing (SPEC §19.7): B's seeded events and claims carry B's marker.
   'GET /v1/billing': ['dashboard', 'staff'],
+  // Support access (SPEC §20.5): grants name the owner who gave them, and
+  // sessions the operator (B's carries B's marker).
+  'GET /v1/support-access': ['dashboard', 'staff'],
+  // The owner's change history: actor names carry the shop's marker.
+  'GET /v1/audit': ['dashboard', 'staff'],
 }
 
 // Reports that are only numbers: nothing to scan for, so each must equal A's own
@@ -240,13 +247,21 @@ const NO_TENANT_INPUT: Record<string, string> = {
   'DELETE /v1/online-menu/cover': 'acts on the caller’s own tenant',
   'POST /v1/online-menu/gallery': 'creates a new row in the caller’s tenant (upload)',
   'POST /v1/billing/claims': 'creates a new row in the caller’s tenant (SPEC §19.7)',
+  'POST /v1/auth/support': 'pre-tenant; single-use handoff token only (SPEC §20.4)',
+  'POST /v1/support-access/grant': 'acts on the caller’s own tenant (SPEC §20.2)',
+  'POST /v1/support-access/extend': 'acts on the caller’s own tenant (SPEC §20.2)',
+  'POST /v1/support-access/revoke': 'acts on the caller’s own tenant (SPEC §20.2)',
 }
 
 let t: TestApp
 const pool = appPool(2)
+const ops = operatorPool(1)
+const owner = ownerPool(1)
 let a: FullShop
 let b: FullShop
 let operations: string[]
+// A's support session (SPEC §20.5): the sweep runs once more with it.
+let aSupport: Creds
 
 beforeAll(async () => {
   photo = await solidImage(640, 480)
@@ -254,6 +269,10 @@ beforeAll(async () => {
   a = await buildFullShop(t.app, pool, 'A')
   b = await buildFullShop(t.app, pool, 'B')
   for (const shop of [a, b]) await giveReadsSomethingToShow(shop)
+  // Both shops opened to support; B's operator carries B's marker, so B's
+  // support sessions are something a leak scan would see.
+  aSupport = await openSupport(t.app, ops, a, await makeSupportOperator(owner, 'Op A'))
+  await openSupport(t.app, ops, b, await makeSupportOperator(owner, `${b.marker} op`))
   today = await inTx(pool, null, async (c) => {
     const { rows } = await c.query<{ d: string }>(
       `select ((now() at time zone 'Asia/Jakarta'))::date::text as d`,
@@ -268,6 +287,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await t.close()
   await pool.end()
+  await ops.end()
+  await owner.end()
 })
 
 const credsOf = (shop: FullShop, caller: Caller): Creds => shop[caller]
@@ -638,5 +659,58 @@ describe("A's own resource + B's ids in the body → 404", () => {
     ].entries()) {
       expect(lists[i]).toContain(id)
     }
+  })
+})
+
+// SPEC §20.5: the #6 sweep once more with A's support session. Every route
+// answers 404 on B's ids where the role is allowed, and 403 where it isn't,
+// whatever the ids. Device-token routes don't take a dashboard session (401).
+describe("A's support session + B's ids → 404, or 403 where support isn't allowed", () => {
+  const expectRefusal = (status: number, body: string) => {
+    expect([403, 404], body).toContain(status)
+    expect(leakedSecrets(body, b)).toEqual([])
+  }
+
+  it.each(Object.entries(ID_ROUTES))('%s', async (key, route) => {
+    const path = key.split(' ')[1] ?? ''
+    const bParams = Object.fromEntries(Object.entries(route.params).map(([p, r]) => [p, idOf(b, r)]))
+    const res = await call(key, aSupport, fill(path, bParams), route.body, route.upload)
+    expectRefusal(res.statusCode, res.body)
+    // The same call on A's own resource: 403 stays 403 (the role), 404 becomes a success.
+    const aParams: Record<string, string> = {}
+    for (const [p, r] of Object.entries(route.params)) aParams[p] = await freshA(r)
+    const own = await call(key, aSupport, fill(path, aParams), route.body, route.upload)
+    if (res.statusCode === 403) {
+      expect(own.statusCode, own.body).toBe(403)
+      expect(own.json()).toMatchObject({ error: { code: 'FORBIDDEN' } })
+    } else {
+      expect(own.statusCode, own.body).toBeLessThan(400)
+    }
+  })
+
+  it.each(Object.entries(BODY_ID_ROUTES))('%s (ids in body)', async (key, route) => {
+    const path = key.split(' ')[1] ?? ''
+    const res = await call(key, aSupport, path, route.body(b))
+    if (route.caller === 'device') {
+      expect(res.statusCode, res.body).toBe(401)
+      return
+    }
+    expectRefusal(res.statusCode, res.body)
+  })
+
+  const scans = Object.entries(SCAN_ROUTES).map(([key, callers]) => [key, callers] as const)
+  it.each(scans)('%s reads nothing of B (or 403)', async (key, callers) => {
+    const res = await call(key, aSupport, withRange(key, key.split(' ')[1] ?? ''))
+    if (callers.includes('device') && !callers.includes('dashboard')) {
+      expect(res.statusCode, res.body).toBe(401)
+      return
+    }
+    expect([200, 403], res.body).toContain(res.statusCode)
+    expect(leakedSecrets(res.body, b)).toEqual([])
+  })
+
+  it.each(Object.keys(NUMERIC_REPORTS))('%s → 403 (reports are the owner’s)', async (key) => {
+    const res = await call(key, aSupport, withRange(key, key.split(' ')[1] ?? ''))
+    expect(res.statusCode, res.body).toBe(403)
   })
 })

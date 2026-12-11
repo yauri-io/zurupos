@@ -15,6 +15,8 @@ import { withTenant, type Tx } from '../../db/with-tenant.js'
 import { apiError } from '../../http/errors.js'
 import { enqueueEmail } from '../../outbox/enqueue.js'
 import { renderPasswordReset } from '../../outbox/templates/password-reset.js'
+import { spendHandoff } from '../../auth/handoff.js'
+import { activeGrantEnd, openSupportSession } from '../support/service.js'
 import * as q from './queries.js'
 
 const createDashboardSession = async (trx: Tx, tenantId: string, userId: string) => {
@@ -102,19 +104,46 @@ export const login = async (db: Database, email: string, password: string): Prom
 
 export const logout = (trx: Tx, auth: AuthContext) => revokeSession(trx, auth.tenantId, auth.sessionId)
 
+const invalidHandoff = () => apiError('VALIDATION', { field: 'token', problem: 'invalid_or_expired' })
+
+// SPEC §20.4: spend the handoff, then in the shop's tenant context check the
+// grant and open the support session. Unknown, used, expired, no grant or an
+// ended shop: one generic error.
+export const enterSupport = async (db: Database, rawToken: string): Promise<{ token: string }> => {
+  const handoff = await spendHandoff(db, rawToken)
+  if (!handoff) throw invalidHandoff()
+  const opened = await withTenant(db, handoff.tenant_id, (trx) =>
+    openSupportSession(trx, {
+      tenantId: handoff.tenant_id,
+      operatorId: handoff.operator_id,
+      operatorName: handoff.operator_name,
+    }),
+  )
+  if (!opened) throw invalidHandoff()
+  return opened
+}
+
 export const me = async (trx: Tx, auth: AuthContext) => {
-  const [user, tenant, subscription] = await Promise.all([
+  const [user, tenant, subscription, supportUntil] = await Promise.all([
     q.findUserProfile(trx, auth.tenantId, auth.userId),
     q.findTenantSummary(trx, auth.tenantId),
     loadSubscription(trx, auth.tenantId),
+    activeGrantEnd(trx, auth.tenantId),
   ])
   if (!isRole(user.role)) throw apiError('UNAUTHENTICATED')
   return {
     user: { ...user, role: user.role, locale: user.locale === 'en' ? ('en' as const) : ('id' as const) },
     tenant,
-    session: { kind: auth.kind, device_id: auth.deviceId },
+    session: {
+      kind: auth.kind,
+      device_id: auth.deviceId,
+      support: auth.support
+        ? { operator_name: auth.support.operatorName, expires_at: auth.support.expiresAt.toISOString() }
+        : null,
+    },
     permissions: permissionsFor(user.role),
     subscription: subscriptionSummary(subscription),
+    support_access: supportUntil ? { expires_at: supportUntil.toISOString() } : null,
   }
 }
 

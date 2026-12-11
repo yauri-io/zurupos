@@ -15,7 +15,9 @@ import {
   type TestApp,
 } from '../support/app.js'
 
-// PRD §6, transcribed independently of src/auth/permissions.ts.
+// PRD §6, transcribed independently of src/auth/permissions.ts, plus the
+// `support` role of SPEC §20.3 (menu, availability, stock, online menu items,
+// settings view, dashboard access; nothing else).
 const PRD_MATRIX: Record<string, Role[]> = {
   'orders.create': ['owner', 'manager', 'cashier'],
   'discounts.apply_preset': ['owner', 'manager', 'cashier'],
@@ -25,24 +27,28 @@ const PRD_MATRIX: Record<string, Role[]> = {
   'orders.view_today': ['owner', 'manager', 'cashier', 'employee'],
   'orders.reprint_receipt': ['owner', 'manager', 'cashier'],
   'orders.view_all': ['owner'],
-  'stock.adjust': ['owner', 'manager', 'employee'],
-  'stock.view': ['owner', 'manager', 'cashier', 'employee'],
-  'menu.manage': ['owner', 'manager'],
-  'menu.availability': ['owner', 'manager', 'cashier'],
+  'stock.adjust': ['owner', 'manager', 'employee', 'support'],
+  'stock.view': ['owner', 'manager', 'cashier', 'employee', 'support'],
+  'menu.manage': ['owner', 'manager', 'support'],
+  'menu.availability': ['owner', 'manager', 'cashier', 'support'],
   'reports.view': ['owner'],
   'costs.view': ['owner'],
   'users.manage': ['owner'],
   'devices.pair': ['owner', 'manager'],
   'devices.manage': ['owner'],
   'settings.manage': ['owner'],
-  'settings.view': ['owner', 'manager', 'cashier', 'employee'],
-  'dashboard.access': ['owner', 'manager'],
+  'settings.view': ['owner', 'manager', 'cashier', 'employee', 'support'],
+  'dashboard.access': ['owner', 'manager', 'support'],
   'admin.stock_invariant': ['owner'],
-  'online_menu.items': ['owner', 'manager'],
+  'online_menu.items': ['owner', 'manager', 'support'],
   'online_menu.manage': ['owner'],
   // Not in PRD §6: SPEC §19.7 (subscription billing, owner only).
   'billing.view': ['owner'],
   'billing.claim': ['owner'],
+  // SPEC §20 (D-105): support access is the owner's to give; Zuru support (the
+  // `support` role) gets setup permissions only (§20.3), added above.
+  'support.manage': ['owner'],
+  'audit.view': ['owner'],
 }
 
 describe('permission table', () => {

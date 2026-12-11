@@ -31,7 +31,12 @@ const approve = async (trx: Tx, auth: AuthContext, approval: VoidInput['approval
   if (!auth.deviceId) throw apiError('FORBIDDEN', { reason: 'approval_needs_device' })
   const approver = await findActiveUser(trx, auth.tenantId, approval.user_id)
   if (!approver) throw apiError('NOT_FOUND')
-  if (!isRole(approver.role) || !can(approver.role, 'orders.void') || approver.id === auth.userId) {
+  if (
+    !isRole(approver.role) ||
+    !can(approver.role, 'orders.void') ||
+    approver.id === auth.userId ||
+    approver.pin_hash === null
+  ) {
     throw apiError('FORBIDDEN', { reason: 'approver_not_allowed' })
   }
   const pin = await verifyPinWithLockout(trx, {

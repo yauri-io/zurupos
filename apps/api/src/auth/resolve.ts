@@ -1,12 +1,12 @@
 // Turns request credentials into a verified tenant + user context.
 import type { Database } from '../db/kysely.js'
-import { withTenant } from '../db/with-tenant.js'
+import { withTenant, type Tx } from '../db/with-tenant.js'
 import { apiError } from '../http/errors.js'
 import { DASHBOARD_SESSION_REFRESH_MS, DASHBOARD_SESSION_TTL_MS } from './constants.js'
-import type { AuthContext, DeviceContext } from './context.js'
+import type { AuthContext, DeviceContext, SupportContext } from './context.js'
 import { findDevice, findSession, type SessionLookup } from './lookups.js'
 import { can, isRole } from './permissions.js'
-import { findActiveUser, sessionLastUsed, touchSession } from './queries.js'
+import { findActiveUser, sessionLastUsed, supportSessionGrant, touchSession } from './queries.js'
 import { hashToken, looksLikeToken } from './tokens.js'
 
 const unauthenticated = () => apiError('UNAUTHENTICATED')
@@ -20,6 +20,28 @@ export const resolveDevice = async (db: Database, rawToken: unknown): Promise<De
   return { deviceId: device.device_id, tenantId: device.tenant_id }
 }
 
+// A support session lives only while its grant does (SPEC §20.3): revoked or
+// past its end, the session is refused on its next request, even if the revoke
+// of the session itself was missed.
+const loadSupport = async (trx: Tx, session: SessionLookup): Promise<SupportContext> => {
+  const row = await supportSessionGrant(trx, session.tenant_id, session.session_id)
+  const now = Date.now()
+  if (
+    !row?.support_operator_id ||
+    !row.support_operator_name ||
+    row.grant_revoked_at !== null ||
+    row.grant_expires_at.getTime() <= now
+  ) {
+    throw unauthenticated()
+  }
+  return {
+    grantId: row.grant_id,
+    operatorId: row.support_operator_id,
+    operatorName: row.support_operator_name,
+    expiresAt: row.expires_at,
+  }
+}
+
 const loadUserContext = async (
   db: Database,
   session: SessionLookup,
@@ -28,6 +50,9 @@ const loadUserContext = async (
   withTenant(db, session.tenant_id, async (trx) => {
     const user = await findActiveUser(trx, session.tenant_id, session.user_id)
     if (!user || !isRole(user.role)) throw unauthenticated()
+    // Only a support session is the support user, and it is always the support user.
+    if ((session.kind === 'support') !== (user.role === 'support')) throw unauthenticated()
+    const support = session.kind === 'support' ? await loadSupport(trx, session) : null
     const last = await sessionLastUsed(trx, session.tenant_id, session.session_id)
     if (last && Date.now() - last.last_used_at.getTime() > DASHBOARD_SESSION_REFRESH_MS) {
       const expiresAt = slidingExpiry ? new Date(Date.now() + DASHBOARD_SESSION_TTL_MS) : null
@@ -42,14 +67,18 @@ const loadUserContext = async (
       sessionId: session.session_id,
       kind: session.kind,
       deviceId: session.device_id,
+      support,
     }
   })
 
+// The dashboard cookie carries an owner/manager session, or a support session
+// (SPEC §20.3), which never slides: it ends 2 hours in, or with its grant.
 export const resolveDashboardSession = async (db: Database, rawToken: unknown): Promise<AuthContext> => {
   if (!looksLikeToken(rawToken)) throw unauthenticated()
   const session = await findSession(db, hashToken(rawToken))
-  if (!session || session.kind !== 'dashboard' || !isLive(session)) throw unauthenticated()
-  const ctx = await loadUserContext(db, session, true)
+  if (!session || (session.kind !== 'dashboard' && session.kind !== 'support') || !isLive(session))
+    throw unauthenticated()
+  const ctx = await loadUserContext(db, session, session.kind === 'dashboard')
   // A user demoted from manager keeps no dashboard access.
   if (!can(ctx.role, 'dashboard.access')) throw unauthenticated()
   return ctx

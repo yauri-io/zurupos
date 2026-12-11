@@ -92,6 +92,45 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/auth/support': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token: string
+          }
+        }
+      }
+      responses: {
+        /** @description Default Response */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/auth/logout': {
     parameters: {
       query?: never
@@ -152,7 +191,7 @@ export interface paths {
                 /** Format: uuid */
                 id: string
                 name: string
-                role: 'owner' | 'manager' | 'cashier' | 'employee'
+                role: 'owner' | 'manager' | 'cashier' | 'employee' | 'support'
                 email: string | null
                 locale: 'id' | 'en'
               }
@@ -164,9 +203,18 @@ export interface paths {
                 business_day_cutoff_hour: number
               }
               session: {
-                kind: 'dashboard' | 'staff'
+                kind: 'dashboard' | 'staff' | 'support'
                 device_id: string | null
+                support: {
+                  operator_name: string
+                  /** Format: date-time */
+                  expires_at: string
+                } | null
               }
+              support_access: {
+                /** Format: date-time */
+                expires_at: string
+              } | null
               permissions: string[]
               subscription: {
                 status: 'trial' | 'active' | 'free' | 'past_due' | 'paused' | 'ended'
@@ -5852,6 +5900,305 @@ export interface paths {
         }
       }
     }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/support-access': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              grant: {
+                /** Format: uuid */
+                id: string
+                /** Format: date-time */
+                starts_at: string
+                /** Format: date-time */
+                expires_at: string
+                granted_by: string
+              } | null
+              can_grant: boolean
+              grant_days: number[]
+              extend_days: number[]
+              sessions: {
+                /** Format: uuid */
+                id: string
+                operator_name: string
+                /** Format: date-time */
+                started_at: string
+                /** Format: date-time */
+                ended_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/support-access/grant': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            days: 1 | 3 | 7 | 14 | 30
+          }
+        }
+      }
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              grant: {
+                /** Format: uuid */
+                id: string
+                /** Format: date-time */
+                starts_at: string
+                /** Format: date-time */
+                expires_at: string
+                granted_by: string
+              } | null
+              can_grant: boolean
+              grant_days: number[]
+              extend_days: number[]
+              sessions: {
+                /** Format: uuid */
+                id: string
+                operator_name: string
+                /** Format: date-time */
+                started_at: string
+                /** Format: date-time */
+                ended_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/support-access/extend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            days: 3 | 7 | 14 | 30
+          }
+        }
+      }
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              grant: {
+                /** Format: uuid */
+                id: string
+                /** Format: date-time */
+                starts_at: string
+                /** Format: date-time */
+                expires_at: string
+                granted_by: string
+              } | null
+              can_grant: boolean
+              grant_days: number[]
+              extend_days: number[]
+              sessions: {
+                /** Format: uuid */
+                id: string
+                operator_name: string
+                /** Format: date-time */
+                started_at: string
+                /** Format: date-time */
+                ended_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/support-access/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              grant: {
+                /** Format: uuid */
+                id: string
+                /** Format: date-time */
+                starts_at: string
+                /** Format: date-time */
+                expires_at: string
+                granted_by: string
+              } | null
+              can_grant: boolean
+              grant_days: number[]
+              extend_days: number[]
+              sessions: {
+                /** Format: uuid */
+                id: string
+                operator_name: string
+                /** Format: date-time */
+                started_at: string
+                /** Format: date-time */
+                ended_at: string
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/audit': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: {
+      parameters: {
+        query?: {
+          cursor?: string
+          limit?: string
+        }
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              entries: {
+                /** Format: uuid */
+                id: string
+                action: string
+                entity_type: string
+                entity_id: string | null
+                data: {
+                  [key: string]: unknown
+                }
+                actor: {
+                  /** Format: uuid */
+                  id: string
+                  name: string
+                  role: 'owner' | 'manager' | 'cashier' | 'employee' | 'support'
+                }
+                support_operator: string | null
+                /** Format: date-time */
+                created_at: string
+              }[]
+              next_cursor: string | null
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never

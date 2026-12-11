@@ -36,6 +36,8 @@ import type { MediaStore } from './media/store.js'
 import { createPrivateStore } from './media/create-private-store.js'
 import type { PrivateStore } from './media/private-store.js'
 import { billingRoutes } from './modules/billing/routes.js'
+import { supportRoutes } from './modules/support/routes.js'
+import { auditRoutes } from './modules/audit/routes.js'
 
 export type AppDeps = {
   config: Config
@@ -134,6 +136,8 @@ export const buildApp = async ({
       await v1.register(onlineMenuRoutes, { media, menuBaseUrl: config.menuPublicBaseUrl })
       await v1.register(publicMenuRoutes, { db, limiters, media })
       await v1.register(billingRoutes, { privateMedia, billing: config.billing })
+      await v1.register(supportRoutes)
+      await v1.register(auditRoutes)
     },
     { prefix: '/v1' },
   )

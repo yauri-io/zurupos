@@ -17,7 +17,8 @@ type UserRow = Awaited<ReturnType<typeof q.listUsers>>[number]
 type StaffRole = 'manager' | 'cashier' | 'employee'
 
 export const toUserResponse = (u: UserRow) => {
-  if (!isRole(u.role)) throw new Error(`unexpected role ${u.role}`)
+  // The support user (SPEC §20.3) is filtered out by every users query.
+  if (!isRole(u.role) || u.role === 'support') throw new Error(`unexpected role ${u.role}`)
   return {
     id: u.id,
     name: u.name,

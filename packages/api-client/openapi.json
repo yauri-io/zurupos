@@ -127,6 +127,35 @@
         }
       }
     },
+    "/v1/auth/support": {
+      "post": {
+        "tags": ["auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/auth/logout": {
       "post": {
         "tags": ["auth"],
@@ -147,7 +176,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["user", "tenant", "session", "permissions", "subscription"],
+                  "required": ["user", "tenant", "session", "support_access", "permissions", "subscription"],
                   "properties": {
                     "user": {
                       "type": "object",
@@ -177,6 +206,10 @@
                             {
                               "type": "string",
                               "enum": ["employee"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["support"]
                             }
                           ]
                         },
@@ -225,7 +258,7 @@
                     },
                     "session": {
                       "type": "object",
-                      "required": ["kind", "device_id"],
+                      "required": ["kind", "device_id", "support"],
                       "properties": {
                         "kind": {
                           "anyOf": [
@@ -236,6 +269,10 @@
                             {
                               "type": "string",
                               "enum": ["staff"]
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["support"]
                             }
                           ]
                         },
@@ -249,8 +286,45 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "support": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": ["operator_name", "expires_at"],
+                              "properties": {
+                                "operator_name": {
+                                  "type": "string"
+                                },
+                                "expires_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       }
+                    },
+                    "support_access": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": ["expires_at"],
+                          "properties": {
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "permissions": {
                       "type": "array",
@@ -15215,6 +15289,570 @@
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/support-access": {
+      "get": {
+        "tags": ["support"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["grant", "can_grant", "grant_days", "extend_days", "sessions"],
+                  "properties": {
+                    "grant": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": ["id", "starts_at", "expires_at", "granted_by"],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "starts_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "granted_by": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "can_grant": {
+                      "type": "boolean"
+                    },
+                    "grant_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "extend_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "operator_name", "started_at", "ended_at"],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "operator_name": {
+                            "type": "string"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ended_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/support-access/grant": {
+      "post": {
+        "tags": ["support"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["days"],
+                "properties": {
+                  "days": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [1]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [3]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [7]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [14]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [30]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["grant", "can_grant", "grant_days", "extend_days", "sessions"],
+                  "properties": {
+                    "grant": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": ["id", "starts_at", "expires_at", "granted_by"],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "starts_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "granted_by": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "can_grant": {
+                      "type": "boolean"
+                    },
+                    "grant_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "extend_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "operator_name", "started_at", "ended_at"],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "operator_name": {
+                            "type": "string"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ended_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/support-access/extend": {
+      "post": {
+        "tags": ["support"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["days"],
+                "properties": {
+                  "days": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [3]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [7]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [14]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [30]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["grant", "can_grant", "grant_days", "extend_days", "sessions"],
+                  "properties": {
+                    "grant": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": ["id", "starts_at", "expires_at", "granted_by"],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "starts_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "granted_by": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "can_grant": {
+                      "type": "boolean"
+                    },
+                    "grant_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "extend_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "operator_name", "started_at", "ended_at"],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "operator_name": {
+                            "type": "string"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ended_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/support-access/revoke": {
+      "post": {
+        "tags": ["support"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["grant", "can_grant", "grant_days", "extend_days", "sessions"],
+                  "properties": {
+                    "grant": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": ["id", "starts_at", "expires_at", "granted_by"],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "starts_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "granted_by": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "can_grant": {
+                      "type": "boolean"
+                    },
+                    "grant_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "extend_days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "operator_name", "started_at", "ended_at"],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "operator_name": {
+                            "type": "string"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ended_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "tags": ["audit"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(100|[1-9][0-9]?)$"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["entries", "next_cursor"],
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "action",
+                          "entity_type",
+                          "entity_id",
+                          "data",
+                          "actor",
+                          "support_operator",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "entity_type": {
+                            "type": "string"
+                          },
+                          "entity_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          },
+                          "actor": {
+                            "type": "object",
+                            "required": ["id", "name", "role"],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["owner"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["manager"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["cashier"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["employee"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["support"]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "support_operator": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "next_cursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }

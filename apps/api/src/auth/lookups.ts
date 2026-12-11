@@ -2,6 +2,7 @@
 // (SPEC §3.4). This file is the only place that queries without a tenant context.
 import { sql } from 'kysely'
 import type { Database } from '../db/kysely.js'
+import type { SessionKind } from './context.js'
 
 export type LoginLookup = {
   user_id: string
@@ -16,7 +17,7 @@ export type SessionLookup = {
   user_id: string
   tenant_id: string
   role: string
-  kind: 'dashboard' | 'staff'
+  kind: SessionKind
   device_id: string | null
   expires_at: Date
   revoked_at: Date | null

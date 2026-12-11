@@ -17,6 +17,8 @@ export const listUsers = (trx: Tx, tenantId: string) =>
     .selectFrom('users')
     .select(USER_COLUMNS)
     .where('tenant_id', '=', tenantId)
+    // Zuru support is never staff (SPEC §20.3): not listed, not editable.
+    .where('role', '<>', 'support')
     .orderBy('is_active', 'desc')
     .orderBy('name')
     .execute()
@@ -27,6 +29,7 @@ export const findUserForUpdate = (trx: Tx, tenantId: string, userId: string) =>
     .select(USER_COLUMNS)
     .where('tenant_id', '=', tenantId)
     .where('id', '=', userId)
+    .where('role', '<>', 'support')
     .forUpdate()
     .executeTakeFirst()
 

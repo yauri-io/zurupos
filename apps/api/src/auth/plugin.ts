@@ -2,6 +2,7 @@
 import type { FastifyRequest } from 'fastify'
 import type { Config } from '../config/env.js'
 import type { Database } from '../db/kysely.js'
+import { markSupportTx } from '../audit/audit.js'
 import { withTenant, type Tx } from '../db/with-tenant.js'
 import { apiError } from '../http/errors.js'
 import type { App } from '../http/types.js'
@@ -49,7 +50,12 @@ export const registerAuth = (app: App, { db, config }: { db: Database; config: C
     // The tenant comes only from the verified session or device token.
     const tenantId = this.auth?.tenantId ?? this.device?.tenantId
     if (!tenantId) return Promise.reject(apiError('UNAUTHENTICATED'))
-    return withTenant(db, tenantId, fn)
+    const support = this.auth?.support
+    if (!support) return withTenant(db, tenantId, fn)
+    return withTenant(db, tenantId, (trx) => {
+      markSupportTx(trx, { operator_id: support.operatorId, operator_name: support.operatorName })
+      return fn(trx)
+    })
   })
 
   app.addHook('onRequest', async (request) => {

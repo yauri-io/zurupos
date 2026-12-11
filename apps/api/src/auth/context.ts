@@ -2,10 +2,22 @@ import type { Tx } from '../db/with-tenant.js'
 import type { Permission, Role } from './permissions.js'
 
 // none: public. device: a paired device token only (staff picker, PIN login).
-// dashboard: owner/manager cookie session. user: dashboard session OR device + staff session.
+// dashboard: owner/manager cookie session, or Zuru support's (SPEC §20.3).
+// user: dashboard session OR device + staff session.
 export type AuthMode = 'none' | 'device' | 'dashboard' | 'user'
 
 export type DeviceContext = { deviceId: string; tenantId: string }
+
+export type SessionKind = 'dashboard' | 'staff' | 'support'
+
+// Zuru support in a shop the owner opened (SPEC §20.3): the grant behind the
+// session and the operator working in it.
+export type SupportContext = {
+  grantId: string
+  operatorId: string
+  operatorName: string
+  expiresAt: Date
+}
 
 export type AuthContext = {
   tenantId: string
@@ -14,8 +26,9 @@ export type AuthContext = {
   name: string
   locale: 'id' | 'en'
   sessionId: string
-  kind: 'dashboard' | 'staff'
+  kind: SessionKind
   deviceId: string | null
+  support: SupportContext | null
 }
 
 declare module 'fastify' {

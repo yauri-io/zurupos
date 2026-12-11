@@ -42,4 +42,6 @@ export const createLimiters = (scale = 1) => ({
   // Public online menu (SPEC §12.7).
   publicMenuByIp: createLimiter({ max: 120 * scale, windowMs: MINUTE }),
   menuViewsByIp: createLimiter({ max: 30 * scale, windowMs: MINUTE }),
+  // Support handoffs (SPEC §20.4): a handful per operator session.
+  supportByIp: createLimiter({ max: 20 * scale, windowMs: 15 * MINUTE }),
 })

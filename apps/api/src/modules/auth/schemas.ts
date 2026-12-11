@@ -1,6 +1,6 @@
 import { Type } from 'typebox'
 import { SubscriptionSummary } from '../billing/schemas.js'
-import { Body, Email, Locale, Password, Pin, Role, Uuid } from '../../http/schemas.js'
+import { AnyRole, Body, DateTime, Email, Locale, Password, Pin, Uuid } from '../../http/schemas.js'
 
 export const SignupBody = Body({
   shop_name: Type.String({ minLength: 1, maxLength: 120 }),
@@ -23,6 +23,9 @@ export const LoginBody = Body({
 
 export const ForgotBody = Body({ email: Email })
 
+// A support handoff token (SPEC §20.4); any other shape gets the same error.
+export const SupportEntryBody = Body({ token: Type.String({ minLength: 1, maxLength: 100 }) })
+
 export const TokenPasswordBody = Body({
   token: Type.String({ minLength: 1, maxLength: 100 }),
   password: Password,
@@ -32,7 +35,7 @@ export const MeResponse = Type.Object({
   user: Type.Object({
     id: Uuid,
     name: Type.String(),
-    role: Role,
+    role: AnyRole,
     email: Type.Union([Type.String(), Type.Null()]),
     locale: Locale,
   }),
@@ -44,9 +47,13 @@ export const MeResponse = Type.Object({
     business_day_cutoff_hour: Type.Integer(),
   }),
   session: Type.Object({
-    kind: Type.Union([Type.Literal('dashboard'), Type.Literal('staff')]),
+    kind: Type.Union([Type.Literal('dashboard'), Type.Literal('staff'), Type.Literal('support')]),
     device_id: Type.Union([Uuid, Type.Null()]),
+    // A support session (SPEC §20.4): the bar's operator name and end time.
+    support: Type.Union([Type.Object({ operator_name: Type.String(), expires_at: DateTime }), Type.Null()]),
   }),
+  // SPEC §20.5: the banner while the shop's support access is on.
+  support_access: Type.Union([Type.Object({ expires_at: DateTime }), Type.Null()]),
   permissions: Type.Array(Type.String()),
   // SPEC §19.3: banners and the route guard.
   subscription: SubscriptionSummary,

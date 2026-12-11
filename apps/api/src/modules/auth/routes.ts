@@ -9,7 +9,14 @@ import { apiError } from '../../http/errors.js'
 import type { Limiter, Limiters } from '../../http/rate-limit.js'
 import { NoContent } from '../../http/schemas.js'
 import type { App } from '../../http/types.js'
-import { ForgotBody, LoginBody, MeResponse, SignupBody, TokenPasswordBody } from './schemas.js'
+import {
+  ForgotBody,
+  LoginBody,
+  MeResponse,
+  SignupBody,
+  SupportEntryBody,
+  TokenPasswordBody,
+} from './schemas.js'
 import * as service from './service.js'
 
 type Deps = { db: Database; config: Config; limiters: Limiters; turnstile: TurnstileVerifier | null }
@@ -61,6 +68,22 @@ export const authRoutes = async (app: App, { db, config, limiters, turnstile }: 
           throw apiError('VALIDATION', { field: 'turnstile_token', problem: 'captcha_failed' })
       }
       const { token } = await service.login(db, request.body.email, request.body.password)
+      setSessionCookie(reply, config, token)
+      return reply.status(204).send(null)
+    },
+  )
+
+  // Zuru support entering a shop from the console (SPEC §20.4): a 60-second,
+  // single-use handoff token becomes a support session and the dashboard cookie.
+  app.post(
+    '/auth/support',
+    {
+      config: { auth: 'none' },
+      schema: { tags: ['auth'], body: SupportEntryBody, response: { 204: NoContent } },
+    },
+    async (request, reply) => {
+      limit(limiters.supportByIp, ipOf(request))
+      const { token } = await service.enterSupport(db, request.body.token)
       setSessionCookie(reply, config, token)
       return reply.status(204).send(null)
     },

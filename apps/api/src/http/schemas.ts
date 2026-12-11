@@ -12,6 +12,8 @@ export const Role = Type.Union([
   Type.Literal('cashier'),
   Type.Literal('employee'),
 ])
+// Role plus Zuru support (SPEC §20.3): only where a support session can see itself (`/auth/me`).
+export const AnyRole = Type.Union([...Role.anyOf, Type.Literal('support')])
 
 // Request bodies reject unknown properties (SPEC §15).
 export const Body = <T extends TProperties>(properties: T): TObject<T> =>
