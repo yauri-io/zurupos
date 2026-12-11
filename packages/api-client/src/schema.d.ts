@@ -2852,6 +2852,248 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/menu-import/template': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/menu-import/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/menu-import/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              file_name: string
+              hash: string
+              ok: boolean
+              already_applied_at: string | null
+              sheets: {
+                /** @enum {unknown} */
+                sheet: 'bahan' | 'menu' | 'pilihan' | 'efek' | 'resep'
+                rows: number
+                errors: number
+                entities: {
+                  /** @enum {unknown} */
+                  entity:
+                    | 'ingredients'
+                    | 'stock_in'
+                    | 'categories'
+                    | 'items'
+                    | 'groups'
+                    | 'options'
+                    | 'recipes'
+                    | 'effects'
+                  create: number
+                  update: number
+                  unchanged: number
+                }[]
+              }[]
+              errors: {
+                sheet: ('bahan' | 'menu' | 'pilihan' | 'efek' | 'resep') | null
+                row: number | null
+                column: string | null
+                code: string
+                params: {
+                  [key: string]: string | number
+                }
+              }[]
+              warnings: {
+                sheet: ('bahan' | 'menu' | 'pilihan' | 'efek' | 'resep') | null
+                row: number | null
+                column: string | null
+                code: string
+                params: {
+                  [key: string]: string | number
+                }
+              }[]
+              recipe_changes: {
+                item: string
+                before:
+                  | {
+                      name: string
+                      qty: string
+                    }[]
+                  | null
+                after: {
+                  name: string
+                  qty: string
+                }[]
+              }[]
+              stock_in: {
+                ingredient: string
+                qty: string
+                total_cost: number
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/menu-import/apply': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              applied: true
+              file_name: string
+              hash: string
+              sheets: {
+                /** @enum {unknown} */
+                sheet: 'bahan' | 'menu' | 'pilihan' | 'efek' | 'resep'
+                rows: number
+                errors: number
+                entities: {
+                  /** @enum {unknown} */
+                  entity:
+                    | 'ingredients'
+                    | 'stock_in'
+                    | 'categories'
+                    | 'items'
+                    | 'groups'
+                    | 'options'
+                    | 'recipes'
+                    | 'effects'
+                  create: number
+                  update: number
+                  unchanged: number
+                }[]
+              }[]
+              errors: {
+                sheet: ('bahan' | 'menu' | 'pilihan' | 'efek' | 'resep') | null
+                row: number | null
+                column: string | null
+                code: string
+                params: {
+                  [key: string]: string | number
+                }
+              }[]
+              warnings: {
+                sheet: ('bahan' | 'menu' | 'pilihan' | 'efek' | 'resep') | null
+                row: number | null
+                column: string | null
+                code: string
+                params: {
+                  [key: string]: string | number
+                }
+              }[]
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/orders': {
     parameters: {
       query?: never

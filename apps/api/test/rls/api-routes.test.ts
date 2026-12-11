@@ -20,6 +20,7 @@ import { appPool, inTx, operatorPool } from '../support/pg.js'
 import { makeSupportOperator, openSupport } from '../support/support-access.js'
 import { buildFullShop, leakedSecrets, type FullShop } from '../support/shops.js'
 import { multipart, solidImage } from '../support/images.js'
+import { readWorkbook } from '../../src/xlsx/read.js'
 
 type Caller = 'dashboard' | 'staff' | 'device'
 type Resource =
@@ -179,6 +180,8 @@ const SCAN_ROUTES: Record<string, Caller[]> = {
   'GET /v1/support-access': ['dashboard', 'staff'],
   // The owner's change history: actor names carry the shop's marker.
   'GET /v1/audit': ['dashboard', 'staff'],
+  // Menu export (SPEC §20.6): an .xlsx, scanned cell by cell (bodyText).
+  'GET /v1/menu-import/export': ['dashboard', 'staff'],
 }
 
 // Reports that are only numbers: nothing to scan for, so each must equal A's own
@@ -204,6 +207,15 @@ const NUMERIC_REPORTS: Record<string, (r: Json, own: OwnFigures) => unknown[]> =
 }
 
 type Json = Record<string, unknown>
+
+// A spreadsheet's cells as text, so the scan sees names and not deflated bytes.
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const bodyText = (res: { headers: Record<string, unknown>; body: string; rawPayload: Buffer }) =>
+  res.headers['content-type'] === XLSX
+    ? readWorkbook(res.rawPayload)
+        .flatMap((sh) => sh.rows.flatMap((r) => r.cells.map((c) => c?.text ?? '')))
+        .join('\n')
+    : res.body
 type OwnFigures = { orders: number; total: number; payments: number; voids: number; views: number }
 
 // Reports take a date range; the scans use today's business date (seeded orders live there).
@@ -217,6 +229,11 @@ const withRange = (key: string, path: string) => (RANGED(key) ? `${path}?from=${
 const PUBLIC_ROUTES: Record<string, string> = {
   'GET /v1/public/menus/{slug}': 'published online menu by slug (D-081)',
   'POST /v1/public/menus/{slug}/views': 'view beacon by slug; writes only a counter (D-083)',
+}
+
+// Reads of a fixed file (no tenant data): A and B must get the same bytes.
+const FIXED_FILES: Record<string, Caller> = {
+  'GET /v1/menu-import/template': 'dashboard',
 }
 
 // Routes that take no tenant resource id at all, with the reason.
@@ -251,6 +268,8 @@ const NO_TENANT_INPUT: Record<string, string> = {
   'POST /v1/support-access/grant': 'acts on the caller’s own tenant (SPEC §20.2)',
   'POST /v1/support-access/extend': 'acts on the caller’s own tenant (SPEC §20.2)',
   'POST /v1/support-access/revoke': 'acts on the caller’s own tenant (SPEC §20.2)',
+  'POST /v1/menu-import/preview': 'acts on the caller’s own tenant by name (upload; SPEC §20.6)',
+  'POST /v1/menu-import/apply': 'acts on the caller’s own tenant by name (upload; SPEC §20.6)',
 }
 
 let t: TestApp
@@ -434,6 +453,7 @@ describe('OpenAPI coverage', () => {
       NUMERIC_REPORTS,
       NO_TENANT_INPUT,
       PUBLIC_ROUTES,
+      FIXED_FILES,
     ].map((r) => Object.keys(r))
     const unclassified = operations.filter((op) => !registries.some((keys) => keys.includes(op)))
     const duplicated = operations.filter((op) => registries.filter((keys) => keys.includes(op)).length > 1)
@@ -496,9 +516,19 @@ describe("reads as A never contain B's data", () => {
   it.each(cases)('%s as %s', async (key, caller) => {
     const path = withRange(key, key.split(' ')[1] ?? '')
     const res = expectStatus(await call(key, credsOf(a, caller), path), 200)
-    expect(leakedSecrets(res.body, b)).toEqual([])
+    expect(leakedSecrets(bodyText(res), b)).toEqual([])
     // Sanity: the scan would notice A's own data, so it is not vacuous.
-    expect(leakedSecrets(res.body, a).length).toBeGreaterThan(0)
+    expect(leakedSecrets(bodyText(res), a).length).toBeGreaterThan(0)
+  })
+})
+
+describe('fixed files are the same for every shop', () => {
+  it.each(Object.entries(FIXED_FILES))('%s', async (key, caller) => {
+    const path = key.split(' ')[1] ?? ''
+    const fromA = expectStatus(await call(key, credsOf(a, caller), path), 200)
+    const fromB = expectStatus(await call(key, credsOf(b, caller), path), 200)
+    expect(fromA.rawPayload.equals(fromB.rawPayload)).toBe(true)
+    expect(leakedSecrets(bodyText(fromA), b)).toEqual([])
   })
 })
 
@@ -706,7 +736,7 @@ describe("A's support session + B's ids → 404, or 403 where support isn't allo
       return
     }
     expect([200, 403], res.body).toContain(res.statusCode)
-    expect(leakedSecrets(res.body, b)).toEqual([])
+    expect(leakedSecrets(bodyText(res), b)).toEqual([])
   })
 
   it.each(Object.keys(NUMERIC_REPORTS))('%s → 403 (reports are the owner’s)', async (key) => {

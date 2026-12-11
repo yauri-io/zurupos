@@ -5381,6 +5381,494 @@
         }
       }
     },
+    "/v1/menu-import/template": {
+      "get": {
+        "tags": ["menu-import"],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/menu-import/export": {
+      "get": {
+        "tags": ["menu-import"],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/menu-import/preview": {
+      "post": {
+        "tags": ["menu-import"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file_name",
+                    "hash",
+                    "ok",
+                    "already_applied_at",
+                    "sheets",
+                    "errors",
+                    "warnings",
+                    "recipe_changes",
+                    "stock_in"
+                  ],
+                  "properties": {
+                    "file_name": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "already_applied_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sheets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "rows", "errors", "entities"],
+                        "properties": {
+                          "sheet": {
+                            "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                          },
+                          "rows": {
+                            "type": "integer"
+                          },
+                          "errors": {
+                            "type": "integer"
+                          },
+                          "entities": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["entity", "create", "update", "unchanged"],
+                              "properties": {
+                                "entity": {
+                                  "enum": [
+                                    "ingredients",
+                                    "stock_in",
+                                    "categories",
+                                    "items",
+                                    "groups",
+                                    "options",
+                                    "recipes",
+                                    "effects"
+                                  ]
+                                },
+                                "create": {
+                                  "type": "integer"
+                                },
+                                "update": {
+                                  "type": "integer"
+                                },
+                                "unchanged": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "row", "column", "code", "params"],
+                        "properties": {
+                          "sheet": {
+                            "anyOf": [
+                              {
+                                "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "row": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "row", "column", "code", "params"],
+                        "properties": {
+                          "sheet": {
+                            "anyOf": [
+                              {
+                                "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "row": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "recipe_changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["item", "before", "after"],
+                        "properties": {
+                          "item": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": ["name", "qty"],
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "qty": {
+                                      "type": "string",
+                                      "pattern": "^[0-9]{1,11}(\\.[0-9]{1,3})?$"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["name", "qty"],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "qty": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]{1,11}(\\.[0-9]{1,3})?$"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "stock_in": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["ingredient", "qty", "total_cost"],
+                        "properties": {
+                          "ingredient": {
+                            "type": "string"
+                          },
+                          "qty": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,11}(\\.[0-9]{1,3})?$"
+                          },
+                          "total_cost": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 999999999999
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/menu-import/apply": {
+      "post": {
+        "tags": ["menu-import"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["applied", "file_name", "hash", "sheets", "errors", "warnings"],
+                  "properties": {
+                    "applied": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "file_name": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "sheets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "rows", "errors", "entities"],
+                        "properties": {
+                          "sheet": {
+                            "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                          },
+                          "rows": {
+                            "type": "integer"
+                          },
+                          "errors": {
+                            "type": "integer"
+                          },
+                          "entities": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["entity", "create", "update", "unchanged"],
+                              "properties": {
+                                "entity": {
+                                  "enum": [
+                                    "ingredients",
+                                    "stock_in",
+                                    "categories",
+                                    "items",
+                                    "groups",
+                                    "options",
+                                    "recipes",
+                                    "effects"
+                                  ]
+                                },
+                                "create": {
+                                  "type": "integer"
+                                },
+                                "update": {
+                                  "type": "integer"
+                                },
+                                "unchanged": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "row", "column", "code", "params"],
+                        "properties": {
+                          "sheet": {
+                            "anyOf": [
+                              {
+                                "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "row": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["sheet", "row", "column", "code", "params"],
+                        "properties": {
+                          "sheet": {
+                            "anyOf": [
+                              {
+                                "enum": ["bahan", "menu", "pilihan", "efek", "resep"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "row": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orders": {
       "post": {
         "tags": ["orders"],

@@ -20,6 +20,7 @@ import { categoryRoutes } from './modules/categories/routes.js'
 import { discountRoutes } from './modules/discounts/routes.js'
 import { ingredientRoutes } from './modules/ingredients/routes.js'
 import { itemRoutes } from './modules/items/routes.js'
+import { menuImportRoutes } from './modules/menu-import/routes.js'
 import { modifierRoutes } from './modules/modifiers/routes.js'
 import { recipeRoutes } from './modules/recipes/routes.js'
 import { settingsRoutes } from './modules/settings/routes.js'
@@ -129,6 +130,7 @@ export const buildApp = async ({
       await v1.register(recipeRoutes)
       await v1.register(discountRoutes)
       await v1.register(stockRoutes, { config })
+      await v1.register(menuImportRoutes, { config, media })
       await v1.register(orderRoutes, { config })
       await v1.register(adminRoutes)
       await v1.register(bootstrapRoutes)

@@ -31,6 +31,7 @@ export type AuditAction =
   | 'online_menu.publish'
   | 'online_menu.unpublish'
   | 'online_menu.slug'
+  | 'menu.import'
   | 'support.grant'
   | 'support.extend'
   | 'support.revoke'
