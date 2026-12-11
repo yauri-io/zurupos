@@ -38,6 +38,12 @@ const items = computed<NavigationMenuItem[]>(() =>
     { label: t('nav.ingredients'), icon: 'i-lucide-package', to: '/ingredients', show: can('menu.manage') },
     { label: t('nav.discounts'), icon: 'i-lucide-percent', to: '/discounts', show: can('menu.manage') },
     {
+      label: t('nav.menu_import'),
+      icon: 'i-lucide-file-spreadsheet',
+      to: '/menu/import',
+      show: can('menu.manage'),
+    },
+    {
       label: t('nav.online_menu'),
       icon: 'i-lucide-qr-code',
       to: '/online-menu',

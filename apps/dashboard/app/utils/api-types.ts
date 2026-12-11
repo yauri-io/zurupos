@@ -78,3 +78,6 @@ export type OnlineImg = NonNullable<OnlineMenu['logo']>
 export type SupportAccess = Ok<'/v1/support-access', 'get'>
 export type AuditPage = Ok<'/v1/audit', 'get'>
 export type AuditEntry = AuditPage['entries'][number]
+export type ImportPreview = Ok<'/v1/menu-import/preview', 'post'>
+export type ImportApplied = Ok<'/v1/menu-import/apply', 'post'>
+export type ImportIssue = ImportPreview['errors'][number]
