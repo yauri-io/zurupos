@@ -298,8 +298,12 @@ On the tablet, open the latest link in the browser and install over the old app.
 cd ~/zurupos
 deploy/prod.sh exec backup /bin/sh /backup/backup-loop.sh now   # backup first
 git pull
-deploy/prod.sh up -d --build --wait
+deploy/ops.sh check-env        # new settings this version needs; fix before going on
+deploy/prod.sh build           # build while the old version keeps serving
+deploy/prod.sh up -d --wait
 ```
+
+Don't skip `check-env`. A version can need new settings (B2 needed `MEDIA_PRIVATE_*`), and an API that can't start leaves Caddy, and with it every site, down until it's fixed. If `up` does fail, `deploy/prod.sh logs --tail 40 api` names the missing or wrong setting.
 
 `deploy/prod.sh` names the build after the commit: its date and short hash, e.g. `2026.11.24-debc0cb` (`-modified` if tracked files were changed on the server). The version is baked into the images, so check it after an update:
 

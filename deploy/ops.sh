@@ -254,6 +254,40 @@ menu_restart() {
   done
 }
 
+usage_check_env() {
+  cat <<EOF
+Usage: deploy/ops.sh check-env
+
+Lists the settings that deploy/env.prod.example has and $ENV_FILE doesn't,
+and checks that Docker Compose accepts the settings. Run it after git pull and
+before 'up': a new version can need new settings, and a service that can't
+start takes the services behind Caddy down with it. Prints names only, never
+values.
+EOF
+}
+
+cmd_check_env() {
+  if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+    usage_check_env
+    return 0
+  fi
+  preflight
+  local example="$DIR/env.prod.example" key missing=()
+  [[ -f $example ]] || die "$example not found."
+  while IFS= read -r key; do
+    grep -qE "^$key=" "$ENV_FILE" || missing+=("$key")
+  done < <(grep -oE '^[A-Z][A-Z0-9_]*=' "$example" | tr -d '=' | sort -u)
+  if ((${#missing[@]})); then
+    warn "Not in $ENV_FILE (add them, even empty, after reading env.prod.example):"
+    printf '  %s\n' "${missing[@]}"
+  else
+    ok "Every setting in env.prod.example is in $ENV_FILE."
+  fi
+  compose config -q || die "Docker Compose refuses the settings (see the message above)."
+  ok "Docker Compose accepts the settings."
+  ((${#missing[@]} == 0))
+}
+
 # ---------------------------------------------------------------------------
 # Operator console (SPEC §19.8, B3)
 # ---------------------------------------------------------------------------
@@ -379,6 +413,7 @@ Usage: deploy/ops.sh                Open the menu (pick by number)
 
 Commands:
   restart [-y] [SERVICE...]   Restart everything, or only the named services
+  check-env                   Settings this version needs that .env.prod lacks
   operator-role               Create the console's database role (once, for B3)
   operator-create EMAIL       Create an operator account for the console
   delete-shop [-y] ID EMAIL [--force]
@@ -399,6 +434,7 @@ main() {
   shift
   case $cmd in
     restart) cmd_restart "$@" ;;
+    check-env) cmd_check_env "$@" ;;
     operator-role) cmd_operator_role "$@" ;;
     operator-create) cmd_operator_create "$@" ;;
     delete-shop) cmd_delete_shop "$@" ;;
