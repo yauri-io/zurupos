@@ -468,4 +468,4 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 
 Built: `.xlsx` reader/writer, per-sheet parsers and resolver (`apps/api/src/domain/menu-import/`), routes `GET /v1/menu-import/{template,export}`, `POST /v1/menu-import/{preview,apply}` (menu.manage), dashboard page *Impor menu* (`/menu/import`). D-107.
 Tests: `pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import test/rls`. Full API suite 1433 green; dashboard lint/typecheck clean.
-Not done yet: Playwright e2e for the page and a 375 px check in the browser.
+E2E: `pnpm --filter @zurupos/dashboard test:e2e e2e/menu-import.spec.ts` (template download, bad row shown and not applied, Kopi Demo applied, re-upload warning, no sideways scroll at 375 px). Fixtures in `apps/dashboard/e2e/fixtures/`, regenerated with `pnpm --filter @zurupos/api exec tsx scripts/menu-import-fixtures.ts`.
