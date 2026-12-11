@@ -108,6 +108,7 @@ pnpm --filter @zurupos/api test test/operator test/billing test/rls   # B1–B3:
 pnpm --filter @zurupos/api test test/billing test/rls test/orders  # B1: subscriptions, status, usage counts
 pnpm --filter @zurupos/api test test/billing test/scheduler test/media  # B2: enforcement, claims, private photos, reminders
 pnpm --filter @zurupos/api test test/support-access test/operator test/rls test/auth  # S1: support access, handoffs, isolation
+pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import test/rls  # S2: menu import
 python3 apps/api/scripts/pricing-cases.py # regenerate pricing fixtures (never edit by hand)
 
 # Lint / typecheck / format (all JS workspaces)

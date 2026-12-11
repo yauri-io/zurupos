@@ -463,3 +463,9 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 - Deploy notes (when asked): run the migration; give the existing operator a name with `deploy/ops.sh operator-rename EMAIL NAME` (only the name changes; without one the email's local part shows).
 - S1 review (2026-12-11): approved. Added `operator:rename` (name only, keeps password and authenticator). Follow-up for later: readable Bahasa for price change, recipe change and `support.*` entries in *Riwayat perubahan* (now raw `key: value`).
 
+
+## S2 — Menu import (2026-12-11, awaiting review)
+
+Built: `.xlsx` reader/writer, per-sheet parsers and resolver (`apps/api/src/domain/menu-import/`), routes `GET /v1/menu-import/{template,export}`, `POST /v1/menu-import/{preview,apply}` (menu.manage), dashboard page *Impor menu* (`/menu/import`). D-107.
+Tests: `pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import test/rls`. Full API suite 1433 green; dashboard lint/typecheck clean.
+Not done yet: Playwright e2e for the page and a 375 px check in the browser.

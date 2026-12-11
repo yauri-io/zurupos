@@ -781,3 +781,12 @@ Record every product or technical decision that isn't spelled out in `SPEC.md`, 
 - **Request emails** go to the owner in their language, with the link `DASHBOARD_URL/settings#bantuan`; once per shop per 24 h, counted from `operator_log` (`support_requested`).
 - **Leaving:** *Keluar* and an expired or revoked session land on `/support/selesai`, never the login form; the browser tab remembers it was a support tab in `sessionStorage` only.
 **Consequences:** SPEC §3.1, §3.5, §3.6 (#3, #5, #6, #11) and §5.5–§5.6 amended with the code; migration `20261211200000_support_access`.
+
+## D-107 — Menu import (S2) details
+
+- `.xlsx` is read and written by a small module on `fflate` (`apps/api/src/xlsx/`), not a spreadsheet library: only the workbook, rels, shared strings and sheet parts are inflated, each capped before inflating (zip bombs), numbers normalised to 15 significant digits without floats.
+- SPEC §20.6 says errors come back "in Bahasa". The API returns stable codes with sheet, row, column and params; the dashboard translates them (id/en), like other `problem` codes.
+- Blank *Batas menipis* or purchase unit keeps the current value; existing sort order is never changed (new rows go after the last).
+- Archived names: a new row is created and the preview warns. An archived ingredient may stay only in a recipe/effects that already use it.
+- Re-upload warning uses the `menu.import` audit entry's file hash; no new table.
+- `GET /v1/menu-import/template` added beside export. One import at a time per shop (advisory lock). Group names containing commas can't be listed in *Menu → Pilihan*. A new `banyak` group without *Maks* gets max(1, Min, number of options).
