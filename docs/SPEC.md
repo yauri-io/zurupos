@@ -930,6 +930,8 @@ Each milestone ends with its tests green and a short note appended to `docs/PROG
 
 **Subscriptions and operator console** (§19, D-100): milestones B1–B4 are in §19.9. Not scheduled; build only when the user asks.
 
+**Assisted onboarding** (§20, D-105): milestones S1–S3 are in §20.8. Build only when the user asks.
+
 ## 17. UAT checklist (pilot readiness)
 
 Run end-to-end on a real Android tablet + the owner's printer(s):
@@ -1134,3 +1136,89 @@ System tables (no tenant RLS; add to the §3.6 #3 allowlist):
 | B2 | Enforcement and owner side: §19.3 checks, banners, cashier notices, *Langganan*, claims with private photos, the date-based reminder emails (the *payment recorded* and *claim rejected* emails and the 90-day photo deletion come with the operator actions in B3, D-103), free shops (D-102) | Integration tests per status (PIN login and pairing refused when paused, `POST /orders` still accepted, existing sessions untouched, report/low-stock emails stop; the online menu unaffected, D-103); the boundary falls at the business-day start with a cutoff of 2; a manager gets `403` on billing routes; claim amount ignores the client; second pending claim rejected; photo never under the public prefix; each email exactly once with two scheduler passes in parallel; 375 px check |
 | B3 | Operator console: `zuru_operator`, operator auth with TOTP, the operator API and `apps/operator`, invites, actions (incl. *Gratiskan*, *Akhiri gratis* and *Turunkan menu online*, D-102, D-103), digests, the deletion procedure, the event emails and the 90-day photo deletion | §19.5 isolation additions pass; each action's before/after event and resulting status (incl. late payment keeps the anchor, payment during trial extends from the trial's end, reactivation from ended); invite signup with `SIGNUP_ENABLED=false`, reused/expired/revoked invite refused; deletion leaves no row of the shop in any tenant table; e2e: invite → signup → claim → accept → active |
 | B4 | Promoters and commissions (when the first promoter starts) | Commission earned once per shop on its first recorded payment; payouts recorded; promoter list visible only in the console |
+
+## 20. Assisted onboarding: support access, menu import, pre-filled invites (D-105 — build only when the user asks)
+
+Designed with the user on 2026-12-11 for the pilot onboarding (project doc *ZuruPOS-ONBOARDING*). The operator needs to set up a shop's menu, recipes and ingredients for the owner without holding the owner's password and without widening what the console's database role can read. Three parts, built in this order: support access (§20.2–§20.5), menu import (§20.6), pre-filled invites (§20.7).
+
+### 20.1 Principles
+
+1. **Only the owner opens the door.** Support access exists only while the owner has granted it, for a limited time. The operator can ask for access or more time, never grant or extend it.
+2. **Support works through the shop's own API.** A support session is a dashboard session in the shop's tenant context (§3.3), with its own role and permissions. `zuru_operator` gains only a read of the grant's dates (§20.5); it still can't read or write menus, orders or stock.
+3. **Everything is visible to the owner.** A banner while access is on, every change in the audit log marked as Zuru support, with the operator's name.
+4. **Setup, not operations.** Support can do what setting up a shop needs (menu, modifiers, recipes, ingredients, stock, online menu items). It can't take or void orders, see sales, reports or costs, manage staff, devices or settings, or touch billing.
+
+### 20.2 Grants
+
+Tenant table **support_grants**: `id`, `tenant_id`, `granted_by_user_id`, `starts_at`, `expires_at`, `revoked_at null`, `revoked_by_user_id null`, `created_at`, `updated_at`. At most one row per tenant with `revoked_at is null and expires_at > now()` (enforced in the service under a lock on the tenant's `subscriptions` row or an advisory lock; a partial unique index can't use `now()`).
+
+- **Grant** (owner, *Pengaturan → Akses bantuan Zuru*): 1, 3, 7, 14 or 30 days from now. Refused while a grant is active (extend instead).
+- **Extend** (owner): +3, +7, +14 or +30 days added to `expires_at`, capped at `now() + 30 days`. Refused when no grant is active (grant instead).
+- **Turn off** (owner): sets `revoked_at` and revokes every `support` session of the tenant in the same transaction (§20.3).
+- **Ask** (operator console): *Minta akses* / *Minta perpanjangan* enqueues an email to the owner (Bahasa or the owner's locale) with a link to that settings card; the console also shows the link to copy to WhatsApp. At most one request per shop per 24 h (checked against `operator_log`). The email states plainly what support can and can't do (§20.1 #4).
+- New permission `support.manage` (owner only). Grant, extend and turn off write audit entries `support.grant`, `support.extend`, `support.revoke` with the dates.
+- Any billing status may grant, except **ended** (an ended shop's owner sees only *Langganan* and *Menu online*, D-103).
+
+### 20.3 The support user and sessions
+
+- **Role `support`** added to `users.role` and to `ROLES` in `permissions.ts`. One per tenant, created on the first grant (name *Zuru Support*, no email, no password, no PIN), never deactivated by the owner and never shown in the staff list, the staff picker (`GET /v1/device/staff`), the void-approver roster, the users API, or user counts. Constraint changes: `role in (…, 'support')`; `pin_hash` nullable with `check ((role = 'support') = (pin_hash is null))`; `users_email_by_role` and `users_password_by_role` already keep email and password null for it. PIN sessions, pairing and dashboard password login refuse the role.
+- **Permissions of `support`:** `menu.manage`, `menu.availability`, `stock.view`, `stock.adjust`, `online_menu.items`, `settings.view`, `dashboard.access`. Nothing else. Responses already strip owner-only data by role (§5.5); `support` gets the manager-shaped responses. Recipe preview's cost fields stay owner-only.
+- **Session kind `support`** added to `sessions.kind`, with `support_grant_id uuid` and `support_operator_id uuid` and `support_operator_name text` (a snapshot; `operators` is a system table `zuru_app` can't read). `expires_at = least(now() + 2 hours, grant.expires_at)`, no sliding. The auth hook rejects a support session whose grant is revoked or past `expires_at` on **every** request (one indexed lookup inside the tenant transaction), so turning off or expiry takes effect immediately even if a revoke was missed.
+- **Audit:** the audit helper adds `support: { operator_id, operator_name }` to `data` for every entry written in a support session; `actor_user_id` is the support user. A `support.session_start` entry is written when a session opens. The owner's audit view shows these as *Zuru Support (nama operator)*.
+
+### 20.4 Entering a shop
+
+1. In the console, a shop with an active grant shows *Buka toko* (with the grant's end). The operator API (`zuru_operator`) inserts a row into the system table **support_handoffs** (`id`, `token_hash bytea`, `tenant_id`, `operator_id`, `operator_name`, `expires_at` = now + 60 s, `used_at`) and returns `DASHBOARD_URL/support/masuk#<token>` (fragment, so the token is never in a server log or `Referer`). The console opens it in a new tab.
+2. The dashboard page posts the token to `POST /v1/auth/support` (CSRF rules of §5.1). The API looks up the hash in `support_handoffs` (system table: `zuru_app` has `SELECT` and `UPDATE (used_at)`; no definer function), refuses used, expired or unknown tokens with one generic error, marks it used, then in `withTenant(handoff.tenant_id)` checks an active grant, creates the support user if missing, creates the `support` session and sets the normal dashboard cookie.
+3. The dashboard shows a fixed bar *Mode bantuan Zuru · <toko> · sampai <jam>* with *Keluar*, and hides what the role can't use. Leaving or expiry returns to a plain "session ended" page, not the login form.
+- Rate limits on `POST /v1/auth/support` per IP. Handoff rows older than a day are deleted by the operator job.
+
+### 20.5 Owner, console and isolation changes
+
+- **Owner:** settings card (status, end date, grant/extend/turn off, the last 10 support sessions with operator name and time); a dashboard banner for owner and managers while a grant is active (*Akses bantuan Zuru aktif sampai …*); the support permission list shown in plain Bahasa next to the grant buttons.
+- **Console:** shop list column *Bantuan* (active until …, or –); shop detail card with *Buka toko*, *Minta akses* / *Minta perpanjangan*, and the grant history.
+- **`zuru_operator`:** `SELECT (tenant_id, expires_at, revoked_at)` on `support_grants` with an `operator_access` policy; `INSERT` on `support_handoffs`; `DELETE` on `support_handoffs` rows older than a day (cleanup). Nothing else changes.
+- **Isolation suite (§3.6) additions:** `support_handoffs` in the system-table allowlist; the operator's new grants are exactly these columns; a support session from shop A with B's ids → 404 on every route (the #6 sweep runs once more with a support session, and every route the role isn't allowed returns 403); a revoked or expired grant ends an open session on its next request; the support user never appears in staff, picker, roster or users responses; PIN login, pairing and password login refuse it; a handoff token works once and only within 60 s.
+
+### 20.6 Menu import (spreadsheet)
+
+Dashboard page *Impor menu* (permission `menu.manage`: owner, manager, support). The user downloads a template `.xlsx`, fills it (or exports a Google Sheet as `.xlsx`), uploads it, reviews a preview, then applies it. `.xlsx` only, ≤ 2 MB, ≤ 500 rows per sheet; parsed on the server; formulas are read as their cached values; anything else in the file is ignored.
+
+**Sheets** (Bahasa headers, an *Contoh* sheet with Kopi Demo rows, and a *Petunjuk* sheet):
+
+| Sheet | Columns |
+|---|---|
+| *Bahan* | Nama, Satuan (`g`/`ml`/`pcs`), Batas menipis, Kemasan beli (nama), Isi kemasan (in Satuan), Stok masuk (in Satuan, optional), Harga beli total (Rp, required with Stok masuk) |
+| *Menu* | Kategori, Nama, Harga (Rp), Warna (optional), Pilihan (group names, comma-separated, in order) |
+| *Pilihan* | Grup, Jenis (`satu`/`banyak`), Min, Maks, Opsi, Tambahan harga (Rp), Default (`ya`/kosong) |
+| *Efek pilihan* | Grup, Opsi, Efek (`tambah`/`hapus`/`ganti`), Bahan, Bahan diganti (for `ganti`), Jumlah |
+| *Resep* | Menu, Bahan, Jumlah (in the ingredient's Satuan) |
+
+**Rules**
+
+- Matching is by name, trimmed and case-insensitive, within the shop (categories, items, groups, options per group, ingredients). An existing row with that name is **updated**; a new name is **created**. Nothing is ever archived or deleted by an import. Archived rows with the same name are not revived; the preview flags them.
+- A *Resep* sheet that lists an item **replaces** that item's recipe lines (the preview shows before/after). Items not listed keep theirs. The same for *Efek pilihan* per option, and for an item's *Pilihan* list in *Menu*.
+- Money cells must be whole rupiah (no decimals, no negatives, `Rp`, dots and spaces tolerated as formatting); quantities up to 3 decimals, > 0. Same validation as the API's own schemas and DB checks (prices, `price_delta >= 0`, `selection`/`min`/`max`, the effects shape check).
+- *Stok masuk* creates one `stock_in` movement per row through the existing stock-in service (CLAUDE.md rule 4: same transaction, ingredient rows locked in ascending id order, average cost updated as §7.4). It is a stock-in, not a count: importing the same file twice adds stock twice, so the preview says so and the file's hash is remembered for a warning on re-upload.
+- **Two steps.** `POST /v1/menu-import/preview` parses and validates everything and returns per-sheet counts (create / update / unchanged / error) and every error with sheet, row and column, in Bahasa. Nothing is written. `POST /v1/menu-import/apply` takes the same file again (no server-side staging), re-validates, and writes everything in **one tenant transaction**: all or nothing. Any error → nothing applied.
+- Audit: one `menu.import` entry (file name, hash, counts) plus the usual per-change entries for price and recipe changes (§4.1 audit list).
+- `GET /v1/menu-import/export` returns the shop's current menu in the same template, so a shop can be edited in a spreadsheet and re-imported, and a setup can be checked by eye.
+- Pure parsing and validation live in `apps/api/src/domain/menu-import/` (one file per sheet plus the cross-sheet resolver), unit-tested from fixture workbooks; the apply step reuses the existing menu, recipe and stock services, never raw inserts that bypass their checks.
+
+### 20.7 Pre-filled invites
+
+Extends §19.6. In the console, *Daftarkan toko* creates an invite with: shop name, owner name, owner email, owner WhatsApp number, offer (trial days: 14 default, **90 for the pilot**), optional promoter, and an internal note (to `operator_log`). New `signup_invites` columns: `shop_name`, `owner_name`, `owner_email citext`, `owner_phone` (all null for a plain invite, as today).
+
+- The operator process emails the owner the link (Bahasa; outbox kind `signup_invite`, `tenant_id` null, so the `outbox_tenant_unless_digest` check allows both operator kinds) and the console shows it once to copy to WhatsApp. *Kirim ulang* issues a new token and revokes the old one; *Ubah email* likewise.
+- The signup page with a pre-filled invite shows the shop name, owner name and email filled in. The email is **locked** (the server ignores any other email for that invite); the name fields are editable. The owner sets a password and a PIN.
+- An unticked checkbox: *Izinkan tim Zuru membantu menyiapkan toko selama 7 hari* (with a link to what that allows). Ticked → the signup transaction also creates a 7-day support grant (§20.2) and its audit entry.
+- The pilot's 90-day trial needs the `subscriptions` insert policy's cap raised from `+ 31` to `+ 92` days, and `signup_invites.trial_days` checked `between 1 and 90`. The 14-day default and the free status (D-102) are unchanged.
+- Console: *Menunggu aktivasi* list (pre-filled invites not used yet, with sent date, expiry, *Kirim ulang*, *Ubah email*, *Batalkan*). Invite expiry stays 7 days.
+
+### 20.8 Milestones
+
+| # | Milestone | Exit criteria |
+|---|---|---|
+| S1 | Support access (§20.2–§20.5): migrations (`support_grants`, `support_handoffs`, role and session changes), permissions, the grant card and banner, handoff and support sessions, console *Buka toko* / *Minta akses*, audit marking | All §20.5 isolation additions; grant, extend (cap at 30 days), turn off (open session refused on its next request), expiry mid-session, request rate limit (one per 24 h), handoff single use and 60 s expiry, support can create items and recipes and gets 403 on reports, costs, users, devices, settings and billing, ended shop can't grant; e2e: owner grants → operator *Buka toko* → edits a recipe → owner sees it in the audit log as *Zuru Support (name)*; 375 px check |
+| S2 | Menu import (§20.6): template and export, preview, apply | Unit tests per sheet and the resolver (name matching, archived names, replace-recipe semantics, money and quantity parsing incl. `Rp 25.000`, `25000.5` rejected, every effect shape); integration: Kopi Demo template imports into an empty shop and the recipe preview for *Large + Oat + Extra shot* matches §7.1; a file with one bad row writes nothing; re-import of an unchanged export is all *unchanged* (except stock-in rows, which are absent from exports); stock-in rows give the right avg cost and movements; manager and support can import, cashier and employee 403; RLS suite green |
+| S3 | Pre-filled invites (§20.7) | Locked email enforced server-side; resend/change revokes the old token; consent box creates the 7-day grant only when ticked; 90-day trial accepted, 93 refused by the policy; invite email arrives in Mailpit; e2e: *Daftarkan toko* → link → signup → console shows the shop as trial with the promoter |
