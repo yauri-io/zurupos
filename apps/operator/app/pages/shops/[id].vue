@@ -268,6 +268,10 @@ const changes = (e: BillingEvent) => {
             <dd class="font-mono">{{ shop.reference_code }}</dd>
             <dt class="text-muted">{{ t('detail.menu') }}</dt>
             <dd>{{ data.menu_published ? t('detail.menu_published') : t('detail.menu_off') }}</dd>
+            <template v-if="shop.promoter_name">
+              <dt class="text-muted">{{ t('detail.promoter') }}</dt>
+              <dd data-testid="shop-promoter">{{ shop.promoter_name }}</dd>
+            </template>
             <dt class="text-muted">{{ t('detail.owner') }}</dt>
             <dd>
               {{ shop.owner_name ?? '–' }}<br />

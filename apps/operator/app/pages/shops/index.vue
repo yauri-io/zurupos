@@ -44,6 +44,7 @@ const columns = computed<TableColumn<Shop>[]>(() => [
   { accessorKey: 'orders_7d', header: t('shops.orders_7d') },
   { accessorKey: 'last_device_seen_at', header: t('shops.last_device') },
   { accessorKey: 'support_until', header: t('shops.support') },
+  { accessorKey: 'promoter_name', header: t('shops.promoter') },
 ])
 </script>
 
@@ -97,6 +98,9 @@ const columns = computed<TableColumn<Shop>[]>(() => [
             ? t('shops.support_until', { when: formatInstant(row.original.support_until, locale) })
             : '–'
         }}</span>
+      </template>
+      <template #promoter_name-cell="{ row }">
+        <span :data-testid="`promoter-${row.original.id}`">{{ row.original.promoter_name ?? '–' }}</span>
       </template>
     </UTable>
   </PagePanel>

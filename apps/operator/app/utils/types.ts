@@ -20,6 +20,8 @@ export type Shop = {
   reference_code: string
   yearly_offered: boolean
   promoter_id: string | null
+  // From the invite the shop signed up with (D-109).
+  promoter_name: string | null
   owner_name: string | null
   owner_email: string | null
   phone: string | null
@@ -106,4 +108,10 @@ export type Invite = {
   revoked_at: string | null
   created_at: string
   used_by: string | null
+  // A pre-filled invite (SPEC §20.7); all null for a plain one.
+  shop_name: string | null
+  owner_name: string | null
+  owner_email: string | null
+  owner_phone: string | null
+  promoter_name: string | null
 }

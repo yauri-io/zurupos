@@ -41,18 +41,12 @@ test('invite → signup → claim → accept → active', async ({ page, browser
   await owner.getByRole('button', { name: 'Kirim laporan transfer' }).click()
   await expect(owner.getByTestId('pending-claim')).toContainText('Rp 120.000')
 
-  // The same link can't be used twice.
+  // The same link can't be used twice: the signup page says so on load (§20.7)
+  // and keeps the form from being sent.
   const again = await ownerContext.newPage()
   await again.goto(link)
-  await again.getByLabel('Nama toko').fill('Lagi')
-  await again.getByLabel('Nama Anda').fill('Lagi')
-  await again.getByLabel('Email').fill(`e2e-${randomUUID().slice(0, 8)}@test.zurupos.local`)
-  await again.getByLabel('Kata sandi').fill('kopi-susu-aren-2026')
-  await again.getByLabel('PIN').fill('2580')
-  await again.getByRole('button', { name: 'Daftar' }).click()
-  await expect(
-    again.getByRole('region').getByText('Link undangan tidak berlaku', { exact: false }),
-  ).toBeVisible()
+  await expect(again.getByTestId('invite-invalid')).toBeVisible()
+  await expect(again.getByRole('button', { name: 'Daftar' })).toBeDisabled()
 
   // Operator: the claim is in the queue; Terima opens Record payment filled in.
   await page.getByRole('navigation').getByRole('link', { name: 'Klaim' }).click()

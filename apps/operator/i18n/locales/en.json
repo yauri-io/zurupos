@@ -71,7 +71,8 @@
     "quiet": "Quiet",
     "open_ended": "Open-ended",
     "support": "Support",
-    "support_until": "until {when}"
+    "support_until": "until {when}",
+    "promoter": "Promoter"
   },
   "detail": {
     "facts": "Subscription facts",
@@ -96,7 +97,8 @@
     "manual_pause": "Paused by an operator",
     "proof": "View receipt",
     "no_events": "No history yet.",
-    "if_unpaid": "(if unpaid)"
+    "if_unpaid": "(if unpaid)",
+    "promoter": "Promoter"
   },
   "actions": {
     "title": "Actions",
@@ -159,7 +161,28 @@
     "state_expired": "Expired",
     "expires": "Valid until",
     "revoke": "Revoke",
-    "created": "Created"
+    "created": "Created",
+    "register": "Register a shop",
+    "register_help": "Fill in the shop and owner for a pre-filled invite emailed to the owner. Leave them empty for a plain link.",
+    "shop_name": "Shop name",
+    "owner_name": "Owner name",
+    "owner_email": "Owner email",
+    "owner_phone": "Owner WhatsApp",
+    "pilot_days": "90 days (pilot)",
+    "promoter": "Promoter",
+    "register_submit": "Register and send email",
+    "emailed": "Invite email sent to {email}.",
+    "send_wa": "Send on WhatsApp",
+    "wa_message": "Hi {name}, here is the ZuruPOS signup link for {shop}. The shop name and your email are filled in; just set a password and PIN: {link}",
+    "wa_message_plain": "Hi, here is the link to register your shop on ZuruPOS: {link}",
+    "waiting": "Waiting for activation",
+    "waiting_empty": "No invites waiting.",
+    "sent_at": "Sent",
+    "resend": "Send again",
+    "change_email": "Change email",
+    "change_email_send": "Save and send",
+    "sent": "New invite sent to {email}",
+    "all": "All invites"
   },
   "events": {
     "trial_started": "Trial started",
@@ -191,7 +214,8 @@
     "support_inactive": "Support access isn't on for this shop.",
     "once_a_day": "Already asked in the last 24 hours.",
     "ended": "The subscription has ended.",
-    "no_owner_email": "The shop has no owner email."
+    "no_owner_email": "The shop has no owner email.",
+    "not_prefilled": "This invite has no owner details to email."
   },
   "support": {
     "title": "Support access",

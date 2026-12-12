@@ -71,7 +71,8 @@
     "quiet": "Sepi",
     "open_ended": "Tanpa batas",
     "support": "Bantuan",
-    "support_until": "sampai {when}"
+    "support_until": "sampai {when}",
+    "promoter": "Promotor"
   },
   "detail": {
     "facts": "Fakta langganan",
@@ -96,7 +97,8 @@
     "manual_pause": "Dijeda operator",
     "proof": "Lihat bukti",
     "no_events": "Belum ada riwayat.",
-    "if_unpaid": "(jika tidak dibayar)"
+    "if_unpaid": "(jika tidak dibayar)",
+    "promoter": "Promotor"
   },
   "actions": {
     "title": "Tindakan",
@@ -159,7 +161,28 @@
     "state_expired": "Kedaluwarsa",
     "expires": "Berlaku s.d.",
     "revoke": "Batalkan",
-    "created": "Dibuat"
+    "created": "Dibuat",
+    "register": "Daftarkan toko",
+    "register_help": "Isi toko dan pemilik untuk undangan yang sudah terisi dan dikirim ke email pemilik. Kosongkan untuk link biasa.",
+    "shop_name": "Nama toko",
+    "owner_name": "Nama pemilik",
+    "owner_email": "Email pemilik",
+    "owner_phone": "WhatsApp pemilik",
+    "pilot_days": "90 hari (pilot)",
+    "promoter": "Promotor",
+    "register_submit": "Daftarkan dan kirim email",
+    "emailed": "Email undangan dikirim ke {email}.",
+    "send_wa": "Kirim lewat WhatsApp",
+    "wa_message": "Halo {name}, ini link pendaftaran {shop} di ZuruPOS. Nama toko dan email Anda sudah terisi; tinggal buat kata sandi dan PIN: {link}",
+    "wa_message_plain": "Halo, ini link untuk mendaftarkan toko Anda di ZuruPOS: {link}",
+    "waiting": "Menunggu aktivasi",
+    "waiting_empty": "Tidak ada undangan yang menunggu.",
+    "sent_at": "Dikirim",
+    "resend": "Kirim ulang",
+    "change_email": "Ubah email",
+    "change_email_send": "Simpan dan kirim",
+    "sent": "Undangan baru dikirim ke {email}",
+    "all": "Semua undangan"
   },
   "events": {
     "trial_started": "Masa uji dimulai",
@@ -191,7 +214,8 @@
     "support_inactive": "Akses bantuan toko ini tidak aktif.",
     "once_a_day": "Sudah diminta dalam 24 jam terakhir.",
     "ended": "Langganan sudah berakhir.",
-    "no_owner_email": "Toko ini tidak punya email pemilik."
+    "no_owner_email": "Toko ini tidak punya email pemilik.",
+    "not_prefilled": "Undangan ini tidak punya data pemilik untuk dikirimi email."
   },
   "support": {
     "title": "Akses bantuan",
