@@ -480,3 +480,13 @@ E2E: `pnpm --filter @zurupos/dashboard test:e2e e2e/menu-import.spec.ts` (templa
 - `check-env` lists 9 settings absent from `.env.prod` (`BILLING_*`, `MEDIA_DRIVER`, `MENU_DOMAIN`, `SCHEDULER_POLL_MS`, `SENTRY_RELEASE`, `SITE_DOMAIN`); they were already absent on `593eb73` and the defaults work. Add them (even empty) to quiet the check.
 - S2 shipped before its review, at the owner's request.
 - Still to do: give the operator account a display name (`deploy/ops.sh operator-rename EMAIL NAME`); until then shops see the email's local part in support mode.
+
+### S3 Pre-filled invites — 2026-12-12 (local; not deployed; awaiting review)
+- Migration `20261212100000_prefilled_invites`: `signup_invites` gains `shop_name`, `owner_name`, `owner_email`, `owner_phone`, `promoter_name`; `trial_days` 1–90; the `subscriptions` insert policy's cap moves to UTC date + 92 (still never free); outbox kind `signup_invite` with no tenant.
+- Operator API: `POST /op/v1/invites` takes the shop and owner and emails the owner (Bahasa, link valid 7 days); `POST /op/v1/invites/:id/resend` and `/email` issue a new link and revoke the old one; the shop row shows the invite's promoter (D-109).
+- API: `POST /v1/auth/invite` returns the signup page's fields; signup ignores any email but the invite's; `support_consent: true` adds a 7-day support grant with a `support.grant` audit entry (`at_signup`).
+- Console: *Undangan* page is now *Daftarkan toko* (empty shop fields → a plain invite as before), with *Menunggu aktivasi* (Kirim ulang, Ubah email, Batalkan), and a *Promotor* column on *Toko*. Dashboard: signup filled in, email locked, consent box with what Zuru support can and can't do.
+- Tests: `pnpm --filter @zurupos/api test test/operator test/rls test/auth` (new `test/operator/prefilled-invites.test.ts`, incl. the email in Mailpit); full API suite 1444 green; lint, typecheck, `format:check` clean.
+- E2E: `pnpm --filter @zurupos/operator test:e2e e2e/prefilled-invite.spec.ts` (Daftarkan toko → email in Mailpit → signup at 375 px → trial 90 days with the promoter, support on). The billing e2e now expects a used link to be caught on page load.
+- Known: running the console specs in one Playwright run can fail the second sign-in when both fall in the same 30 s TOTP step (one code is good once); run them one by one or `docker compose restart api` between. Production needs the migration on the next deploy.
+

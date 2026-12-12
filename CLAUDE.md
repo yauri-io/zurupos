@@ -109,6 +109,7 @@ pnpm --filter @zurupos/api test test/billing test/rls test/orders  # B1: subscri
 pnpm --filter @zurupos/api test test/billing test/scheduler test/media  # B2: enforcement, claims, private photos, reminders
 pnpm --filter @zurupos/api test test/support-access test/operator test/rls test/auth  # S1: support access, handoffs, isolation
 pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import test/rls  # S2: menu import
+pnpm --filter @zurupos/api test test/operator test/auth test/rls  # S3: pre-filled invites (needs Mailpit)
 python3 apps/api/scripts/pricing-cases.py # regenerate pricing fixtures (never edit by hand)
 
 # Lint / typecheck / format (all JS workspaces)
@@ -123,7 +124,7 @@ pnpm --filter @zurupos/dashboard test:e2e:each  # whole suite, one spec per API 
 
 # Operator console (apps/operator)
 pnpm --filter @zurupos/operator test     # unit tests (formatters)
-pnpm --filter @zurupos/operator test:e2e # invite → signup → claim → accept → active; support access (API, operator, dashboard, console running)
+pnpm --filter @zurupos/operator test:e2e # invite → signup → claim → accept → active; support access; pre-filled invite (API, operator, dashboard, console, worker running)
 
 # API client types (after changing routes/schemas; CI checks they're current)
 pnpm api:client
