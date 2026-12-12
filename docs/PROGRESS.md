@@ -481,7 +481,7 @@ E2E: `pnpm --filter @zurupos/dashboard test:e2e e2e/menu-import.spec.ts` (templa
 - S2 shipped before its review, at the owner's request.
 - Still to do: give the operator account a display name (`deploy/ops.sh operator-rename EMAIL NAME`); until then shops see the email's local part in support mode.
 
-### S3 Pre-filled invites — 2026-12-12 (local; not deployed; awaiting review)
+### S3 Pre-filled invites — 2026-12-12 (approved 2026-12-12)
 - Migration `20261212100000_prefilled_invites`: `signup_invites` gains `shop_name`, `owner_name`, `owner_email`, `owner_phone`, `promoter_name`; `trial_days` 1–90; the `subscriptions` insert policy's cap moves to UTC date + 92 (still never free); outbox kind `signup_invite` with no tenant.
 - Operator API: `POST /op/v1/invites` takes the shop and owner and emails the owner (Bahasa, link valid 7 days); `POST /op/v1/invites/:id/resend` and `/email` issue a new link and revoke the old one; the shop row shows the invite's promoter (D-109).
 - API: `POST /v1/auth/invite` returns the signup page's fields; signup ignores any email but the invite's; `support_consent: true` adds a 7-day support grant with a `support.grant` audit entry (`at_signup`).
