@@ -79,6 +79,11 @@
     "owner_pin_help": "4–6 angka, untuk masuk di aplikasi kasir. Tidak boleh angka sama semua (1111), berurutan (1234, 4321) atau pola umum (1212).",
     "signup_closed": "Pendaftaran toko baru sedang ditutup. Hubungi ZuruPOS.",
     "signup_invited": "Anda diundang ZuruPOS. Daftarkan toko Anda untuk mulai masa uji gratis.",
+    "invite_invalid": "Link undangan ini tidak berlaku lagi: sudah dipakai, dibatalkan atau kedaluwarsa. Minta link baru ke tim Zuru.",
+    "email_locked": "Email dari undangan. Untuk menggantinya, minta tim Zuru mengirim ulang undangan.",
+    "support_consent": "Izinkan tim Zuru membantu menyiapkan toko selama 7 hari",
+    "support_consent_what": "Apa saja yang bisa dilakukan tim Zuru?",
+    "support_consent_note": "Anda bisa mematikan atau memperpanjang akses kapan saja di Pengaturan → Akses bantuan Zuru. Setiap perubahan tercatat di Riwayat perubahan.",
     "captcha_unavailable": "Verifikasi keamanan tidak bisa dimuat. Muat ulang halaman, atau coba jaringan lain."
   },
   "home": {

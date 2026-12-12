@@ -79,6 +79,11 @@
     "owner_pin_help": "4–6 digits, to sign in on the cashier app. No repeated digits (1111), runs (1234, 4321) or common patterns (1212).",
     "signup_closed": "New shop registration is closed. Contact ZuruPOS.",
     "signup_invited": "ZuruPOS invited you. Register your shop to start the free trial.",
+    "invite_invalid": "This invite link no longer works: it was used, cancelled or has expired. Ask the Zuru team for a new one.",
+    "email_locked": "The email from your invite. To change it, ask the Zuru team to send the invite again.",
+    "support_consent": "Let the Zuru team help set up the shop for 7 days",
+    "support_consent_what": "What can the Zuru team do?",
+    "support_consent_note": "You can turn access off or extend it at any time in Settings → Zuru support access. Every change shows in the change history.",
     "captcha_unavailable": "The security check could not load. Reload the page, or try another network."
   },
   "home": {
