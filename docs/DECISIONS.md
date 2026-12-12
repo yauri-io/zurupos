@@ -795,3 +795,14 @@ Record every product or technical decision that isn't spelled out in `SPEC.md`, 
 **Context:** The owner looked at chat widgets and AI help bots on 2026-12-12. With one pilot shop, a person answering on WhatsApp is better support than a bot, costs nothing, and shows which questions come up. Third-party widget scripts on dashboard pages could read shop data, and a paid AI bot fails the marginal-cost test (D-070).
 **Decision:** A *Bantuan via WhatsApp* button in the dashboard sidebar footer and under the login and signup forms. It opens `https://wa.me/6281806907777` (the landing page's number) with a prefilled message in the user's language that names the shop when signed in. No widget, no script, nothing sent until the user presses send in WhatsApp. The number lives in `apps/dashboard/app/utils/links.ts`.
 **Consequences:** Revisit a help bot grounded in the user guides (cheap model, WhatsApp as fallback) once repeated questions show up from several shops. The cashier app has no button yet.
+
+## D-109: Pre-filled invites (S3), details the spec left open (2026-12-12)
+**Context:** Building SPEC §20.7. A few points weren't settled.
+**Decision:**
+1. **Promoter as free text.** Promoters arrive with B4, so there is no table to pick from. A pre-filled (or plain) invite takes an optional `promoter_name` (≤ 80 chars); the console's shop row shows it from the invite the shop signed up with. `subscriptions.promoter_id` stays null until B4, which can map names to promoter rows.
+2. **Shop name, owner name and email go together**; the WhatsApp number is optional and stored as digits (a leading `+` kept; spaces, dashes, dots and brackets dropped; anything else refused).
+3. **Resend and change email** make a new invite row (new token, the same fields and trial, seven more days) and revoke the old one in one transaction. Allowed for an unused, uncancelled pre-filled invite, also after it expired. A plain invite has no address to send to, so it gets 409 `not_prefilled`.
+4. **The invite email is Bahasa only** (the owner has no locale yet), with the link's end time in WIB.
+5. **The consent box** is accepted on any signup, not only a pre-filled one; the page shows it only with an invite. The grant is the owner's own (`granted_by_user_id` = the new owner; audit `support.grant` with `at_signup: true`).
+6. **The subscriptions insert policy** keeps D-102's "not free" condition; only the cap moves to UTC date + 92.
+**Consequences:** B4 should backfill `promoter_id` from `promoter_name` where it can and keep the name for the rest.
