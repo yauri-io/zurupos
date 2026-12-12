@@ -21,23 +21,34 @@ const filterItems = computed(() => [
   { value: 'all' as const, label: t('inventory.all') },
   { value: 'low' as const, label: t('inventory.low_or_negative') },
 ])
+const actions = computed(() => [
+  { to: '/inventory/stock-in', icon: 'i-lucide-package-plus', label: t('inventory.stock_in') },
+  { to: '/inventory/waste', icon: 'i-lucide-trash-2', variant: 'soft' as const, label: t('inventory.waste') },
+  {
+    to: '/inventory/count',
+    icon: 'i-lucide-clipboard-check',
+    variant: 'soft' as const,
+    label: t('inventory.count'),
+  },
+])
 </script>
 
 <template>
   <PagePanel :title="t('nav.inventory')">
+    <!-- Three labelled buttons don't fit beside the sidebar toggle on a phone:
+         there they move to the top of the body. -->
     <template #actions>
-      <div class="flex flex-wrap gap-2">
-        <UButton to="/inventory/stock-in" icon="i-lucide-package-plus" :label="t('inventory.stock_in')" />
-        <UButton to="/inventory/waste" icon="i-lucide-trash-2" variant="soft" :label="t('inventory.waste')" />
-        <UButton
-          to="/inventory/count"
-          icon="i-lucide-clipboard-check"
-          variant="soft"
-          :label="t('inventory.count')"
-        />
+      <div class="hidden sm:flex flex-wrap gap-2">
+        <UButton v-for="a in actions" :key="a.to" v-bind="a" />
       </div>
     </template>
     <div class="flex flex-col gap-3">
+      <!-- sm:hidden on its own element: beside `flex` it loses in the built CSS. -->
+      <div class="sm:hidden">
+        <div class="flex flex-wrap gap-2">
+          <UButton v-for="a in actions" :key="a.to" v-bind="a" />
+        </div>
+      </div>
       <div class="flex flex-wrap gap-2">
         <UInput
           v-model="search"
