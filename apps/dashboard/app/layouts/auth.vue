@@ -10,7 +10,8 @@ const { t } = useI18n()
       <UCard>
         <slot />
       </UCard>
-      <LocaleSwitch class="mt-4 justify-center" />
+      <div class="mt-4 flex justify-center"><HelpWhatsApp /></div>
+      <LocaleSwitch class="mt-2 justify-center" />
       <AppVersion class="mt-2 text-center" />
     </div>
   </div>

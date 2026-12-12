@@ -962,5 +962,10 @@
       "single_select_max_one": "A \"satu\" group can only have Maks 1.",
       "archived_name": "Something archived has this name. The import creates a new one; the old one stays archived."
     }
+  },
+  "support_chat": {
+    "label": "Help via WhatsApp",
+    "message": "Hi Zuru, I need help with ZuruPOS.",
+    "message_shop": "Hi Zuru, I need help with ZuruPOS (shop: {shop})."
   }
 }

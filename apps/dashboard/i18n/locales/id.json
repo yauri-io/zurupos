@@ -962,5 +962,10 @@
       "single_select_max_one": "Grup \"satu\" hanya bisa Maks 1.",
       "archived_name": "Ada yang diarsipkan dengan nama ini. Impor membuat yang baru; yang lama tetap diarsipkan."
     }
+  },
+  "support_chat": {
+    "label": "Bantuan via WhatsApp",
+    "message": "Halo Zuru, saya butuh bantuan dengan ZuruPOS.",
+    "message_shop": "Halo Zuru, saya butuh bantuan dengan ZuruPOS (toko: {shop})."
   }
 }

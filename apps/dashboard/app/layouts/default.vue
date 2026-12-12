@@ -87,6 +87,7 @@ const items = computed<NavigationMenuItem[]>(() =>
           <p v-if="!collapsed" class="text-sm text-muted truncate">
             {{ me?.user.name }} · {{ t(`roles.${me?.user.role ?? 'owner'}`) }}
           </p>
+          <HelpWhatsApp :collapsed="collapsed" class="justify-start" />
           <div class="flex items-center justify-between gap-2">
             <LocaleSwitch v-if="!collapsed" />
             <UButton
