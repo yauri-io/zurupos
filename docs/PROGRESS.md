@@ -471,6 +471,12 @@ Tests: `pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import
 E2E: `pnpm --filter @zurupos/dashboard test:e2e e2e/menu-import.spec.ts` (template download, bad row shown and not applied, Kopi Demo applied, re-upload warning, no sideways scroll at 375 px). Fixtures in `apps/dashboard/e2e/fixtures/`, regenerated with `pnpm --filter @zurupos/api exec tsx scripts/menu-import-fixtures.ts`.
 - S2 review (2026-12-12): approved as built. S3 (pre-filled invites) not started.
 
-### Help via WhatsApp — 2026-12-12 (local; not deployed)
+### Help via WhatsApp — 2026-12-12 (deployed)
 - *Bantuan via WhatsApp* in the dashboard sidebar footer and on the login-layout pages; opens a chat with ZuruPOS support with a prefilled message naming the shop (D-108).
 - Tests: dashboard unit `test/links.test.ts` (128 total); lint, typecheck, `format:check` clean. Checked in the local stack on the login page and the signed-in sidebar.
+
+### S1 + S2 + help via WhatsApp deployed — 2026-12-12
+- Production runs `2026.12.12-89b4f3b` (restarted ~14:10 WIB, during opening hours, on the owner's go-ahead). Backup `zuru-20261212-1402.dump` taken first (copied to R2). Migration `20261211200000_support_access` applied; all services healthy, no API errors after the restart.
+- `check-env` lists 9 settings absent from `.env.prod` (`BILLING_*`, `MEDIA_DRIVER`, `MENU_DOMAIN`, `SCHEDULER_POLL_MS`, `SENTRY_RELEASE`, `SITE_DOMAIN`); they were already absent on `593eb73` and the defaults work. Add them (even empty) to quiet the check.
+- S2 shipped before its review, at the owner's request.
+- Still to do: give the operator account a display name (`deploy/ops.sh operator-rename EMAIL NAME`); until then shops see the email's local part in support mode.
