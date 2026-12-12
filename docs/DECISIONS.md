@@ -790,3 +790,8 @@ Record every product or technical decision that isn't spelled out in `SPEC.md`, 
 - Archived names: a new row is created and the preview warns. An archived ingredient may stay only in a recipe/effects that already use it.
 - Re-upload warning uses the `menu.import` audit entry's file hash; no new table.
 - `GET /v1/menu-import/template` added beside export. One import at a time per shop (advisory lock). Group names containing commas can't be listed in *Menu → Pilihan*. A new `banyak` group without *Maks* gets max(1, Min, number of options).
+
+## D-108: Help via WhatsApp in the dashboard (2026-12-12)
+**Context:** The owner looked at chat widgets and AI help bots on 2026-12-12. With one pilot shop, a person answering on WhatsApp is better support than a bot, costs nothing, and shows which questions come up. Third-party widget scripts on dashboard pages could read shop data, and a paid AI bot fails the marginal-cost test (D-070).
+**Decision:** A *Bantuan via WhatsApp* button in the dashboard sidebar footer and under the login and signup forms. It opens `https://wa.me/6281806907777` (the landing page's number) with a prefilled message in the user's language that names the shop when signed in. No widget, no script, nothing sent until the user presses send in WhatsApp. The number lives in `apps/dashboard/app/utils/links.ts`.
+**Consequences:** Revisit a help bot grounded in the user guides (cheap model, WhatsApp as fallback) once repeated questions show up from several shops. The cashier app has no button yet.

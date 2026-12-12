@@ -469,3 +469,7 @@ Status legend: ⬜ Not started · 🟡 In progress · 🔍 Awaiting review · �
 Built: `.xlsx` reader/writer, per-sheet parsers and resolver (`apps/api/src/domain/menu-import/`), routes `GET /v1/menu-import/{template,export}`, `POST /v1/menu-import/{preview,apply}` (menu.manage), dashboard page *Impor menu* (`/menu/import`). D-107.
 Tests: `pnpm --filter @zurupos/api test test/menu-import test/domain/menu-import test/rls`. Full API suite 1433 green; dashboard lint/typecheck clean.
 E2E: `pnpm --filter @zurupos/dashboard test:e2e e2e/menu-import.spec.ts` (template download, bad row shown and not applied, Kopi Demo applied, re-upload warning, no sideways scroll at 375 px). Fixtures in `apps/dashboard/e2e/fixtures/`, regenerated with `pnpm --filter @zurupos/api exec tsx scripts/menu-import-fixtures.ts`.
+
+### Help via WhatsApp — 2026-12-12 (local; not deployed)
+- *Bantuan via WhatsApp* in the dashboard sidebar footer and on the login-layout pages; opens a chat with ZuruPOS support with a prefilled message naming the shop (D-108).
+- Tests: dashboard unit `test/links.test.ts` (128 total); lint, typecheck, `format:check` clean. Checked in the local stack on the login page and the signed-in sidebar.
