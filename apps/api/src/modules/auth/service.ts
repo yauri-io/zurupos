@@ -16,7 +16,7 @@ import { apiError } from '../../http/errors.js'
 import { enqueueEmail } from '../../outbox/enqueue.js'
 import { renderPasswordReset } from '../../outbox/templates/password-reset.js'
 import { spendHandoff } from '../../auth/handoff.js'
-import { activeGrantEnd, openSupportSession } from '../support/service.js'
+import { activeGrantEnd, grantAtSignup, openSupportSession } from '../support/service.js'
 import * as q from './queries.js'
 
 const createDashboardSession = async (trx: Tx, tenantId: string, userId: string) => {
@@ -44,14 +44,38 @@ const useInvite = async (trx: Tx, token: string, tenantId: string) => {
     invite.revoked_at !== null ||
     invite.expires_at.getTime() <= now
   ) {
-    throw apiError('VALIDATION', { field: 'invite', problem: 'invite_invalid' })
+    throw invalidInvite()
   }
   await q.markInviteUsed(trx, invite.id, tenantId)
   return invite
 }
 
+const invalidInvite = () => apiError('VALIDATION', { field: 'invite', problem: 'invite_invalid' })
+
+// The signup page's pre-filled fields (SPEC §20.7). Unknown, used, revoked and
+// expired get the same error as at signup; a plain invite has no fields.
+export const invitePrefill = async (db: Database, token: string) => {
+  const invite = looksLikeToken(token) ? await q.findInvite(db, hashToken(token)) : undefined
+  if (
+    !invite ||
+    invite.used_at !== null ||
+    invite.revoked_at !== null ||
+    invite.expires_at.getTime() <= Date.now()
+  ) {
+    throw invalidInvite()
+  }
+  return {
+    trial_days: invite.trial_days,
+    shop_name: invite.shop_name,
+    owner_name: invite.owner_name,
+    owner_email: invite.owner_email,
+  }
+}
+
 // Signup creates the tenant inside its own fresh tenant context (D-017), with
-// its trial subscription and trial_started event (SPEC §19.6).
+// its trial subscription and trial_started event (SPEC §19.6). A pre-filled
+// invite locks the owner's email: any other email sent with it is ignored
+// (§20.7). The consent box adds a 7-day support grant in the same transaction.
 export const signup = async (
   db: Database,
   input: {
@@ -62,6 +86,7 @@ export const signup = async (
     pinHash: string
     locale: 'id' | 'en'
     invite?: string | null
+    supportConsent?: boolean
   },
 ): Promise<{ token: string }> => {
   const tenantId = randomUUID()
@@ -71,7 +96,7 @@ export const signup = async (
     const owner = await q.insertOwner(trx, {
       tenant_id: tenantId,
       name: input.name,
-      email: input.email,
+      email: invite?.owner_email ?? input.email,
       password_hash: input.passwordHash,
       pin_hash: input.pinHash,
       locale: input.locale,
@@ -84,6 +109,7 @@ export const signup = async (
       entityType: 'tenant',
       entityId: tenantId,
     })
+    if (input.supportConsent) await grantAtSignup(trx, tenantId, owner.id)
     await q.markLoggedIn(trx, tenantId, owner.id)
     return { token: await createDashboardSession(trx, tenantId, owner.id) }
   })

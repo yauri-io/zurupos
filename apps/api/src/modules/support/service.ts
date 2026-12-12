@@ -74,6 +74,26 @@ export const grant = async (trx: Tx, auth: AuthContext, days: number) => {
   return supportAccess(trx, auth.tenantId)
 }
 
+// The signup consent box (SPEC §20.7): a fresh shop has no grant and can't have
+// ended, so this is a plain grant by its new owner.
+export const SIGNUP_GRANT_DAYS = 7
+export const grantAtSignup = async (trx: Tx, tenantId: string, ownerId: string) => {
+  const row = await q.insertGrant(trx, tenantId, ownerId, SIGNUP_GRANT_DAYS)
+  await writeAudit(trx, {
+    tenantId,
+    actorUserId: ownerId,
+    action: 'support.grant',
+    entityType: 'support_grant',
+    entityId: row.id,
+    data: {
+      starts_at: iso(row.starts_at),
+      expires_at: iso(row.expires_at),
+      days: SIGNUP_GRANT_DAYS,
+      at_signup: true,
+    },
+  })
+}
+
 // Extend: refused when nothing is on (grant instead); capped at 30 days ahead.
 export const extend = async (trx: Tx, auth: AuthContext, days: number) => {
   await q.lockShopGrants(trx, auth.tenantId)

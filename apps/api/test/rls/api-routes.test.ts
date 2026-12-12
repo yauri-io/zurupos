@@ -239,6 +239,7 @@ const FIXED_FILES: Record<string, Caller> = {
 // Routes that take no tenant resource id at all, with the reason.
 const NO_TENANT_INPUT: Record<string, string> = {
   'POST /v1/auth/signup': 'creates a new tenant',
+  'POST /v1/auth/invite': 'reads a system-table invite by token, before any tenant exists (§20.7)',
   'POST /v1/auth/login': 'pre-tenant; credentials only',
   'POST /v1/auth/logout': 'acts on the caller’s own session',
   'POST /v1/auth/password/forgot': 'pre-tenant; email only',

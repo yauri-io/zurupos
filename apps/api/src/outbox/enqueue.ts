@@ -17,8 +17,10 @@ export type EmailKind =
   | 'operator_digest'
   // The operator asks the owner for support access (S1, SPEC §20.2).
   | 'support_request'
+  // A pre-filled invite to a shop's owner-to-be (S3, SPEC §20.7); no tenant yet.
+  | 'signup_invite'
 
-// A digest to the operator belongs to no shop (tenantId null); every other
+// A digest to the operator and an invite belong to no shop (tenantId null); every other
 // email does (a check on outbox enforces it).
 export const enqueueEmail = (
   trx: Transaction<DB> | Kysely<DB>,

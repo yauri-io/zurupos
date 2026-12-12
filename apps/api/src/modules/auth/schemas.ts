@@ -1,6 +1,8 @@
 import { Type } from 'typebox'
 import { SubscriptionSummary } from '../billing/schemas.js'
-import { AnyRole, Body, DateTime, Email, Locale, Password, Pin, Uuid } from '../../http/schemas.js'
+import { AnyRole, Body, DateTime, Email, Locale, Nullable, Password, Pin, Uuid } from '../../http/schemas.js'
+
+const InviteToken = Type.String({ pattern: '^[A-Za-z0-9_-]{43}$' })
 
 export const SignupBody = Body({
   shop_name: Type.String({ minLength: 1, maxLength: 120 }),
@@ -11,7 +13,18 @@ export const SignupBody = Body({
   locale: Type.Optional(Locale),
   // A single-use invite from the operator console (SPEC §19.6): signup works with
   // one even while SIGNUP_ENABLED=false.
-  invite: Type.Optional(Type.String({ pattern: '^[A-Za-z0-9_-]{43}$' })),
+  invite: Type.Optional(InviteToken),
+  // *Izinkan tim Zuru membantu menyiapkan toko selama 7 hari* (SPEC §20.7).
+  support_consent: Type.Optional(Type.Boolean()),
+})
+
+// The signup page reads a pre-filled invite's fields (SPEC §20.7).
+export const InviteBody = Body({ invite: InviteToken })
+export const InviteResponse = Type.Object({
+  trial_days: Type.Integer(),
+  shop_name: Nullable(Type.String()),
+  owner_name: Nullable(Type.String()),
+  owner_email: Nullable(Type.String()),
 })
 
 export const LoginBody = Body({

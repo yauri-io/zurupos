@@ -11,6 +11,8 @@ import { NoContent } from '../../http/schemas.js'
 import type { App } from '../../http/types.js'
 import {
   ForgotBody,
+  InviteBody,
+  InviteResponse,
   LoginBody,
   MeResponse,
   SignupBody,
@@ -29,6 +31,18 @@ const ipOf = (request: FastifyRequest) => request.ip
 
 export const authRoutes = async (app: App, { db, config, limiters, turnstile }: Deps) => {
   app.post(
+    '/auth/invite',
+    {
+      config: { auth: 'none' },
+      schema: { tags: ['auth'], body: InviteBody, response: { 200: InviteResponse } },
+    },
+    async (request) => {
+      limit(limiters.inviteByIp, ipOf(request))
+      return service.invitePrefill(db, request.body.invite)
+    },
+  )
+
+  app.post(
     '/auth/signup',
     { config: { auth: 'none' }, schema: { tags: ['auth'], body: SignupBody, response: { 201: NoContent } } },
     async (request, reply) => {
@@ -46,6 +60,7 @@ export const authRoutes = async (app: App, { db, config, limiters, turnstile }: 
         pinHash,
         locale: body.locale ?? 'id',
         invite: body.invite ?? null,
+        supportConsent: body.support_consent === true,
       })
       setSessionCookie(reply, config, token)
       return reply.status(201).send(null)

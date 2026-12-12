@@ -44,4 +44,6 @@ export const createLimiters = (scale = 1) => ({
   menuViewsByIp: createLimiter({ max: 30 * scale, windowMs: MINUTE }),
   // Support handoffs (SPEC §20.4): a handful per operator session.
   supportByIp: createLimiter({ max: 20 * scale, windowMs: 15 * MINUTE }),
+  // The signup page reading a pre-filled invite (SPEC §20.7): a few loads per link.
+  inviteByIp: createLimiter({ max: 30 * scale, windowMs: 15 * MINUTE }),
 })

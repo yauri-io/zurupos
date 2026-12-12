@@ -24,6 +24,8 @@ export type ShopRow = {
   reference_code: string
   yearly_offered: boolean
   promoter_id: string | null
+  // From the invite the shop signed up with, until promoters exist (B4, D-109).
+  promoter_name: string | null
   owner_name: string | null
   owner_email: string | null
   owner_locale: string | null
@@ -56,7 +58,9 @@ export const shopRows = async (db: Db, opts: { id?: string; lock?: boolean } = {
            coalesce(st.orders_last2, 0)::int as orders_last2,
            coalesce(st.orders_before, 0)::int as orders_before,
            (select max(g.expires_at) from support_grants g
-            where g.tenant_id = b.id and g.revoked_at is null and g.expires_at > now()) as support_until
+            where g.tenant_id = b.id and g.revoked_at is null and g.expires_at > now()) as support_until,
+           (select i.promoter_name from signup_invites i
+            where i.used_by_tenant_id = b.id order by i.used_at limit 1) as promoter_name
     from base b
     join subscriptions s on s.tenant_id = b.id
     left join lateral (

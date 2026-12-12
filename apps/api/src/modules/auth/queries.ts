@@ -1,3 +1,4 @@
+import type { Database } from '../../db/kysely.js'
 import type { Tx } from '../../db/with-tenant.js'
 
 export const insertTenant = (trx: Tx, row: { id: string; name: string }) =>
@@ -85,7 +86,17 @@ export const setPassword = (trx: Tx, tenantId: string, userId: string, passwordH
 export const lockInvite = (trx: Tx, tokenHash: Buffer) =>
   trx
     .selectFrom('signup_invites')
-    .select(['id', 'trial_days', 'promoter_id', 'expires_at', 'used_at', 'revoked_at'])
+    .select([
+      'id',
+      'trial_days',
+      'promoter_id',
+      'expires_at',
+      'used_at',
+      'revoked_at',
+      'shop_name',
+      'owner_name',
+      'owner_email',
+    ])
     .where('token_hash', '=', tokenHash)
     .forUpdate()
     .executeTakeFirst()
@@ -96,3 +107,11 @@ export const markInviteUsed = (trx: Tx, id: string, tenantId: string) =>
     .set({ used_at: new Date(), used_by_tenant_id: tenantId })
     .where('id', '=', id)
     .execute()
+
+// The signup page's pre-filled fields (SPEC §20.7), read outside any tenant.
+export const findInvite = (db: Database, tokenHash: Buffer) =>
+  db
+    .selectFrom('signup_invites')
+    .select(['trial_days', 'expires_at', 'used_at', 'revoked_at', 'shop_name', 'owner_name', 'owner_email'])
+    .where('token_hash', '=', tokenHash)
+    .executeTakeFirst()

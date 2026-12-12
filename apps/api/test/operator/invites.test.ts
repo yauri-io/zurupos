@@ -75,8 +75,8 @@ describe('invites', () => {
     expect(list.invites.map((i) => i.id)).toContain(invite.id)
   })
 
-  it('rejects trial lengths outside 1–30 days', async () => {
-    for (const trial_days of [0, 31]) {
+  it('rejects trial lengths outside 1–90 days (§20.7)', async () => {
+    for (const trial_days of [0, 91]) {
       const res = await ops.app.inject({
         method: 'POST',
         url: '/op/v1/invites',

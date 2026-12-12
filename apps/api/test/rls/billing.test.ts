@@ -117,7 +117,7 @@ describe('subscriptions', () => {
     ['pause reason', { pause_reason_public: 'x' }],
     ['ended', { ended_at: new Date() }],
     ['yearly offered', { yearly_offered: true }],
-    ['a trial over 30 days', { trial_ends_at: daysFromNow(33) }],
+    ['a trial over 90 days (§20.7)', { trial_ends_at: daysFromNow(93) }],
     ['free', { free_since: new Date() }],
     ['free until a date', { free_since: new Date(), free_until: daysFromNow(90) }],
   ])('zuru_app cannot create a subscription row that is %s', async (_, over) => {
@@ -132,14 +132,14 @@ describe('subscriptions', () => {
     expect(state).toBe(RLS_VIOLATION)
   })
 
-  it('a signup row with a 30-day trial is accepted', async () => {
+  it('a signup row with a 90-day trial is accepted (the pilot, §20.7)', async () => {
     const tenant = randomUUID()
     const state = await inTx(pool, tenant, async (c) => {
       await insertRow(c, 'tenants', { id: tenant, name: 'policy probe' })
       return sqlStateOf(c, () =>
         insertRow(c, 'subscriptions', {
           ...FACTORIES.subscriptions({ tenant, marker: 'x' }),
-          trial_ends_at: daysFromNow(30),
+          trial_ends_at: daysFromNow(90),
         }),
       )
     })

@@ -35,6 +35,7 @@ export const presentShop = (r: q.ShopRow) => {
     reference_code: r.reference_code,
     yearly_offered: r.yearly_offered,
     promoter_id: r.promoter_id,
+    promoter_name: r.promoter_name,
     owner_name: r.owner_name,
     owner_email: r.owner_email,
     phone: r.phone,

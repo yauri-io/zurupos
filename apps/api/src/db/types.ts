@@ -502,8 +502,13 @@ export interface SignupInvites {
   created_by_operator_id: string
   expires_at: Timestamp
   id: Generated<string>
+  owner_email: string | null
+  owner_name: string | null
+  owner_phone: string | null
   promoter_id: string | null
+  promoter_name: string | null
   revoked_at: Timestamp | null
+  shop_name: string | null
   token_hash: Buffer
   trial_days: Generated<number>
   updated_at: Generated<Timestamp>

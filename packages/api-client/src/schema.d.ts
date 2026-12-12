@@ -4,6 +4,52 @@
  */
 
 export interface paths {
+  '/v1/auth/invite': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            invite: string
+          }
+        }
+      }
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              trial_days: number
+              shop_name: string | null
+              owner_name: string | null
+              owner_email: string | null
+            }
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/auth/signup': {
     parameters: {
       query?: never
@@ -31,6 +77,7 @@ export interface paths {
             pin: string
             locale?: 'id' | 'en'
             invite?: string
+            support_consent?: boolean
           }
         }
       }
